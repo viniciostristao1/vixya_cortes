@@ -1,0 +1,43 @@
+name: Build Windows (Vixya Cortes)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: Build VixyaCortes.exe
+        run: GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o VixyaCortes.exe .
+      - name: Fetch yt-dlp and ffmpeg
+        run: |
+          curl -fsSL -o yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
+          curl -fsSL -o ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          python3 - <<'PY'
+          import zipfile
+          z = zipfile.ZipFile('ffmpeg.zip')
+          for n in z.namelist():
+              if n.endswith(('ffmpeg.exe', 'ffprobe.exe')):
+                  open(n.split('/')[-1], 'wb').write(z.read(n))
+          PY
+          rm -f ffmpeg.zip
+      - name: Package
+        run: |
+          mkdir -p pkg
+          cp VixyaCortes.exe yt-dlp.exe ffmpeg.exe ffprobe.exe LEIA-ME.txt pkg/
+          (cd pkg && zip -r ../VixyaCortes-Windows.zip .)
+      - name: Publish release (tags)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: VixyaCortes-Windows.zip
