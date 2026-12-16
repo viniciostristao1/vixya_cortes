@@ -9,7 +9,8 @@ Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo
   - `progress-template` do yt-dlp agora traz percentual, ETA e velocidade; corte calcula ETA/velocidade a partir do `out_time_ms`;
   - página: timeline com marcadores arrastáveis e por teclado (setas/Shift/Home/End), seleção e duração, clique para buscar, playhead, prévia do trecho, validação ao digitar, histórico ("Cortar outro trecho"/"Baixar"), "Abrir pasta"/"Copiar caminho", "Colar", cookies em `<details>`, `shorts` no hint, tema claro/escuro, logo SVG, foco visível, ARIA/progressbar e textos maiores.
 - **Validação:** `go vet` ok; build Linux/Windows ok (`PE32+ x86-64`); `node --check` ok; conferência de IDs do JS (nenhum faltando); teste funcional na VPS com yt-dlp falso e vídeo de 2 s: version 1.1.0, validações de link/confirmação/duração, download com cookies+ETA, corte 0,5→1,2 s = 0,700000 s, histórico em disco e recarregado no reinício, `/api/select`, `/api/output?name=`, `/api/open-folder` (mock), `/api/cancel` (mock lento com `exec /bin/sleep`) e `/api/update-ytdlp` (baixou yt-dlp 2026.12.12, 40 MB, executou `--version`). O teste do contador de UI (arrastar/teclado/tema) fica para o Windows do dono.
-- **Pendência:** dono testar a interface no Windows.
+- **Release:** `v1.1.0` publicado pelo workflow `Build Windows` (run `49936640965` verde); asset `VixyaCortes-Windows.zip` com 150.257.480 bytes (~143 MiB); `scripts/conferir_release.sh v1.1.0` → "ok" e link fixo HTTP 200.
+- **Pendência:** dono testar a interface no Windows (timeline, prévia, histórico, tema, cancelar e Atualizar yt-dlp).
 
 ## 2026-12-16 — v1.0.2 (selo da tela e appVersion mostravam 1.0.0)
 - **Causa:** ao preparar a v1.0.1, o `appVersion` do `main.go` e o selo estático `v1.0.0` do `web/index.html` não foram subidos; o guarda de docs (`scripts/guarda_docs.py`) acusou a divergência entre §7/ATUALIZACOES (1.0.1) e `main.go` (1.0.0).
