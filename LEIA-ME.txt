@@ -23,5 +23,10 @@ OBSERVACOES
 Arquivos do pacote:
 - VixyaCortes.exe  (programa)
 - yt-dlp.exe        (baixa o video)
+- deno.exe          (runtime JS usado pelo yt-dlp no YouTube)
 - ffmpeg.exe        (corta o video)
 - ffprobe.exe       (le a duracao)
+
+SE O YOUTUBE PEDIR LOGIN
+No campo "Se o YouTube pedir login", escolha seu navegador (Chrome, Edge ou Firefox)
+antes de clicar em "Baixar video".

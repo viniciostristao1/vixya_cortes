@@ -243,6 +243,7 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 	var req struct {
 		URL     string `json:"url"`
 		Confirm bool   `json:"confirm"`
+		Browser string `json:"browser"`
 	}
 	if err := json.NewDecoder(io.LimitReader(r.Body, 64*1024)).Decode(&req); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "pedido inválido"})
@@ -255,6 +256,11 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 	u := strings.TrimSpace(req.URL)
 	if err := validateYouTubeURL(u); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": err.Error()})
+		return
+	}
+	browser := strings.ToLower(strings.TrimSpace(req.Browser))
+	if browser != "" && browser != "chrome" && browser != "edge" && browser != "firefox" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Navegador de cookies inválido."})
 		return
 	}
 	if a.ytdlpPath == "" {
@@ -277,7 +283,7 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 	a.state.Last = "download"
 	a.mu.Unlock()
 
-	go a.runDownload(u)
+	go a.runDownload(u, browser)
 	writeJSON(w, http.StatusAccepted, map[string]string{"ok": "iniciado"})
 }
 
@@ -306,7 +312,7 @@ func validateYouTubeURL(raw string) error {
 	return nil
 }
 
-func (a *app) runDownload(rawURL string) {
+func (a *app) runDownload(rawURL, browser string) {
 	fail := func(msg string) {
 		a.mu.Lock()
 		a.state.Busy = false
@@ -327,8 +333,11 @@ func (a *app) runDownload(rawURL string) {
 		"--windows-filenames",
 		"-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/best",
 		"-o", filepath.Join(a.downloadsDir, "%(title).80s [%(id)s].%(ext)s"),
-		rawURL,
 	}
+	if browser != "" {
+		args = append(args, "--cookies-from-browser", browser)
+	}
+	args = append(args, rawURL)
 	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, a.ytdlpPath, args...)

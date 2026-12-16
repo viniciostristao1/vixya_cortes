@@ -110,6 +110,15 @@
       <input id="confirm" type="checkbox">
       <label for="confirm" style="margin:0;color:var(--muted);font-size:13px;cursor:pointer">Confirmo que tenho direito de usar este vídeo (conteúdo próprio, autorizado ou com licença).</label>
     </div>
+    <div style="margin:0 0 12px;max-width:360px">
+      <label for="browser">Se o YouTube pedir login: usar cookies do navegador (opcional)</label>
+      <select id="browser" style="width:100%;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;font-size:13px">
+        <option value="">Não usar</option>
+        <option value="chrome">Chrome</option>
+        <option value="edge">Edge</option>
+        <option value="firefox">Firefox</option>
+      </select>
+    </div>
     <button id="btnDownload">Baixar vídeo</button>
     <div class="progress-wrap" id="dlProgress">
       <div class="bar"><i id="dlBar"></i></div>
@@ -237,7 +246,7 @@
       await api("/api/download", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: url, confirm: true })
+        body: JSON.stringify({ url: url, confirm: true, browser: $("browser").value })
       });
       ensurePolling();
     } catch (e) {

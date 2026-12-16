@@ -23,18 +23,24 @@ jobs:
         run: |
           curl -fsSL -o yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
           curl -fsSL -o ffmpeg.zip https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip
+          curl -fsSL -o deno.zip https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip
           python3 - <<'PY'
           import zipfile
           z = zipfile.ZipFile('ffmpeg.zip')
           for n in z.namelist():
               if n.endswith(('ffmpeg.exe', 'ffprobe.exe')):
                   open(n.split('/')[-1], 'wb').write(z.read(n))
+          z = zipfile.ZipFile('deno.zip')
+          for n in z.namelist():
+              if n.endswith('deno.exe'):
+                  open('deno.exe', 'wb').write(z.read(n))
+                  break
           PY
-          rm -f ffmpeg.zip
+          rm -f ffmpeg.zip deno.zip
       - name: Package
         run: |
           mkdir -p pkg
-          cp VixyaCortes.exe yt-dlp.exe ffmpeg.exe ffprobe.exe LEIA-ME.txt pkg/
+          cp VixyaCortes.exe yt-dlp.exe deno.exe ffmpeg.exe ffprobe.exe LEIA-ME.txt pkg/
           (cd pkg && zip -r ../VixyaCortes-Windows.zip .)
       - name: Publish release (tags)
         if: startsWith(github.ref, 'refs/tags/')

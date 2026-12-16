@@ -8,12 +8,12 @@ Aplicativo local para **baixar um vídeo do YouTube no seu PC e cortar um trecho
 2. Extraia a pasta (clique direito → Extrair tudo) em qualquer lugar, ex.: `C:\VixyaCortes`.
 3. Abra **`VixyaCortes.exe`**. O navegador abre sozinho em `http://127.0.0.1:...`.
 
-O `.zip` já leva junto `yt-dlp.exe`, `ffmpeg.exe` e `ffprobe.exe` — não precisa instalar nada.
+O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no YouTube), `ffmpeg.exe` e `ffprobe.exe` — não precisa instalar nada.
 
 ## Como usar
 
 1. Cole o link do vídeo do YouTube (vídeo único; não aceita playlist).
-2. Marque a confirmação de que você tem direito de usar o conteúdo e clique em **Baixar vídeo**.
+2. Marque a confirmação de que você tem direito de usar o conteúdo e clique em **Baixar vídeo**. Se o YouTube pedir login ("confirme que você não é um robô"), escolha seu navegador no campo opcional de cookies (Chrome/Edge/Firefox).
 3. Com o vídeo carregado, preencha **Início** e **Fim** em minutos, segundos (0–59) e décimos (0–9). Dá para usar os botões "Usar posição do vídeo" com o player.
 4. Clique em **Cortar e salvar MP4**. O corte é feito com reencodagem local (precisão de 0,1 s) e salvo em:
    - `C:\Users\<seu-usuario>\Videos\VixyaCortes\cortes\...mp4`
@@ -45,5 +45,5 @@ O código-fonte está neste repositório (`main.go` + `web/index.html`, Go 1.23)
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o VixyaCortes.exe .
 ```
 
-O pacote de release junta o executável com `yt-dlp.exe` (releases oficiais do yt-dlp) e `ffmpeg.exe`/`ffprobe.exe` (build essentials do gyan.dev).
-Licenças: yt-dlp (Unlicense), FFmpeg (GPL; binário do build gyan.dev).
+O pacote de release junta o executável com `yt-dlp.exe` e `deno.exe` (releases oficiais) e `ffmpeg.exe`/`ffprobe.exe` (build essentials do gyan.dev).
+Licenças: yt-dlp (Unlicense), Deno (MIT), FFmpeg (GPL; binário do build gyan.dev).
