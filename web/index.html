@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vixya Cortes</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #181b22;
+    --card2: #1f2430;
+    --text: #e9edf5;
+    --muted: #9aa4b5;
+    --accent: #35c2a1;
+    --accent2: #2aa88a;
+    --danger: #ff6b6b;
+    --border: #2a3140;
+    --ok: #7ee787;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 50% -10%, #1b2735 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    min-height: 100vh;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+  .logo {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), #1f7a66);
+    display: grid; place-items: center; font-weight: 800; font-size: 20px; color: #06221c;
+  }
+  h1 { font-size: 24px; margin: 0; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+    padding: 20px; margin-bottom: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  .step { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .num {
+    width: 26px; height: 26px; border-radius: 50%; background: var(--card2);
+    border: 1px solid var(--border); display: grid; place-items: center;
+    font-size: 13px; color: var(--accent); font-weight: 700;
+  }
+  h2 { font-size: 16px; margin: 0; font-weight: 600; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  input[type=text], input[type=number] {
+    width: 100%; background: var(--card2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+    font-size: 14px; outline: none;
+  }
+  input[type=text]:focus, input[type=number]:focus { border-color: var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 220px; }
+  .check { display: flex; align-items: flex-start; gap: 9px; margin: 12px 0; color: var(--muted); font-size: 13px; }
+  .check input { margin-top: 2px; accent-color: var(--accent); }
+  button {
+    background: var(--accent); color: #05231c; border: 0; border-radius: 10px;
+    padding: 12px 18px; font-size: 14px; font-weight: 700; cursor: pointer;
+    transition: background .15s, opacity .15s;
+  }
+  button:hover:not(:disabled) { background: var(--accent2); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.ghost { background: transparent; color: var(--text); border: 1px solid var(--border); font-weight: 600; }
+  button.ghost:hover:not(:disabled) { border-color: var(--accent); background: rgba(53,194,161,.08); }
+  button.small { padding: 8px 12px; font-size: 12px; }
+  .progress-wrap { margin-top: 14px; display: none; }
+  .bar { height: 10px; background: var(--card2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), #7ee7c4); transition: width .25s; }
+  .status { font-size: 13px; color: var(--muted); margin-top: 8px; min-height: 18px; }
+  .status.err { color: var(--danger); }
+  .status.ok { color: var(--ok); }
+  .hidden { display: none !important; }
+  video { width: 100%; max-height: 420px; background: #000; border-radius: 12px; border: 1px solid var(--border); display: block; margin-top: 6px; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 8px; word-break: break-word; }
+  .timegrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+  .timebox { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; }
+  .timebox h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  .tinputs { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 6px; }
+  .tinputs label { margin-bottom: 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .4px; }
+  .tinputs input { padding: 9px 8px; text-align: center; font-variant-numeric: tabular-nums; }
+  .timebox .cur { margin-top: 8px; }
+  .result { background: rgba(53,194,161,.08); border-color: rgba(53,194,161,.45); }
+  .path { background: #0c0f14; border: 1px dashed var(--border); border-radius: 10px; padding: 10px; font-size: 12px; color: #cfe9e1; word-break: break-all; margin: 10px 0; }
+  .foot { color: var(--muted); font-size: 12px; text-align: center; margin-top: 18px; line-height: 1.55; }
+  .badge { display: inline-block; font-size: 11px; color: var(--muted); border: 1px solid var(--border); border-radius: 999px; padding: 2px 9px; margin-left: 4px; }
+  .tools-warn { background: rgba(255,107,107,.1); border: 1px solid rgba(255,107,107,.4); color: #ffb3b3; border-radius: 10px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px; }
+  @media (max-width: 620px) { .timegrid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">V</div>
+    <div>
+      <h1>Vixya Cortes <span class="badge" id="ver">v1.0.0</span></h1>
+      <div class="sub">Baixe vídeo do YouTube e corte no seu PC. Nada é enviado para a VPS.</div>
+    </div>
+  </header>
+
+  <div class="tools-warn hidden" id="toolsWarn"></div>
+
+  <section class="card">
+    <div class="step"><div class="num">1</div><h2>Baixar vídeo do YouTube</h2></div>
+    <label for="url">Link do vídeo (youtube.com ou youtu.be)</label>
+    <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off" spellcheck="false">
+    <div class="check">
+      <input id="confirm" type="checkbox">
+      <label for="confirm" style="margin:0;color:var(--muted);font-size:13px;cursor:pointer">Confirmo que tenho direito de usar este vídeo (conteúdo próprio, autorizado ou com licença).</label>
+    </div>
+    <button id="btnDownload">Baixar vídeo</button>
+    <div class="progress-wrap" id="dlProgress">
+      <div class="bar"><i id="dlBar"></i></div>
+      <div class="status" id="dlStatus"></div>
+    </div>
+  </section>
+
+  <section class="card hidden" id="cutCard">
+    <div class="step"><div class="num">2</div><h2>Cortar um trecho</h2></div>
+    <video id="video" controls preload="metadata"></video>
+    <div class="meta" id="videoMeta"></div>
+
+    <div class="timegrid">
+      <div class="timebox">
+        <h3>Início do corte</h3>
+        <div class="tinputs">
+          <div><label>Min</label><input id="sMin" type="number" min="0" max="999" value="0"></div>
+          <div><label>Seg</label><input id="sSeg" type="number" min="0" max="59" value="0"></div>
+          <div><label>Déc</label><input id="sDec" type="number" min="0" max="9" value="0"></div>
+        </div>
+        <div class="cur"><button class="ghost small" id="useStart">Usar posição do vídeo</button></div>
+      </div>
+      <div class="timebox">
+        <h3>Fim do corte</h3>
+        <div class="tinputs">
+          <div><label>Min</label><input id="eMin" type="number" min="0" max="999" value="0"></div>
+          <div><label>Seg</label><input id="eSeg" type="number" min="0" max="59" value="0"></div>
+          <div><label>Déc</label><input id="eDec" type="number" min="0" max="9" value="0"></div>
+        </div>
+        <div class="cur"><button class="ghost small" id="useEnd">Usar posição do vídeo</button></div>
+      </div>
+    </div>
+
+    <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <button id="btnCut">Cortar e salvar MP4</button>
+      <span class="status" id="cutStatus" style="margin:0"></span>
+    </div>
+    <div class="progress-wrap" id="cutProgress">
+      <div class="bar"><i id="cutBar"></i></div>
+    </div>
+  </section>
+
+  <section class="card result hidden" id="resultCard">
+    <div class="step"><div class="num">✓</div><h2>Corte pronto</h2></div>
+    <div class="meta">O arquivo foi salvo no seu computador:</div>
+    <div class="path" id="outPath"></div>
+    <div class="row" style="align-items:center">
+      <a id="btnSave" href="/api/output" download><button type="button">Baixar o MP4 pelo navegador</button></a>
+      <span class="meta" style="margin:0">Ele já está salvo em Vídeos\VixyaCortes\cortes.</span>
+    </div>
+  </section>
+
+  <div class="foot">
+    Corte por reencodagem local (exato em 0,1 s) · vídeo único, sem playlist · até 1080p<br>
+    O download e o corte rodam no seu PC. A VPS não é usada.
+  </div>
+</div>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const state = { lastInput: null, lastOutput: null, polling: null, duration: 0 };
+
+  function setStatus(el, text, kind) {
+    el.textContent = text || "";
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+  function fmtTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const t = Math.round(sec * 10);
+    const m = Math.floor(t / 600), rem = t % 600;
+    return String(m).padStart(2, "0") + ":" + String(Math.floor(rem / 10)).padStart(2, "0") + "." + (rem % 10);
+  }
+  function setHMS(prefix, sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const t = Math.floor(sec * 10 + 1e-6);
+    const m = Math.floor(t / 600), rem = t % 600;
+    $(prefix + "Min").value = m;
+    $(prefix + "Seg").value = Math.floor(rem / 10);
+    $(prefix + "Dec").value = rem % 10;
+  }
+  function getHMS(prefix) {
+    const m = parseInt($(prefix + "Min").value || "0", 10);
+    const s = parseInt($(prefix + "Seg").value || "0", 10);
+    const d = parseInt($(prefix + "Dec").value || "0", 10);
+    if (![m, s, d].every(Number.isFinite) || m < 0 || s < 0 || s > 59 || d < 0 || d > 9) return null;
+    return m * 60 + s + d / 10;
+  }
+  function showError(msg) {
+    // usa a área de status da etapa atual
+    const cutCard = $("cutCard");
+    if (!cutCard.classList.contains("hidden")) {
+      setStatus($("cutStatus"), msg, "err");
+    } else {
+      setStatus($("dlStatus"), msg, "err");
+      $("dlProgress").style.display = "block";
+    }
+  }
+  function clearError() {
+    setStatus($("cutStatus"), "");
+    setStatus($("dlStatus"), "");
+  }
+
+  async function api(path, opts) {
+    const res = await fetch(path, opts);
+    let body = null;
+    try { body = await res.json(); } catch (e) {}
+    if (!res.ok) {
+      const msg = (body && body.error) || ("Erro " + res.status);
+      throw new Error(msg);
+    }
+    return body;
+  }
+
+  async function startDownload() {
+    clearError();
+    const url = $("url").value.trim();
+    if (!url) { showError("Cole o link do vídeo."); return; }
+    if (!$("confirm").checked) { showError("Marque a confirmação de que você tem direito de usar o vídeo."); return; }
+    $("btnDownload").disabled = true;
+    $("dlProgress").style.display = "block";
+    $("dlBar").style.width = "0%";
+    setStatus($("dlStatus"), "Iniciando download...");
+    try {
+      await api("/api/download", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: url, confirm: true })
+      });
+      ensurePolling();
+    } catch (e) {
+      $("btnDownload").disabled = false;
+      setStatus($("dlStatus"), e.message, "err");
+    }
+  }
+
+  function cutSeconds() {
+    const start = getHMS("s");
+    const end = getHMS("e");
+    if (start === null || end === null) { showError("Preencha minutos, segundos (0–59) e décimos (0–9)."); return null; }
+    if (end <= start) { showError("O fim precisa ser maior que o início."); return null; }
+    if (state.duration > 0 && end > state.duration + 0.15) {
+      showError("O fim passa da duração do vídeo (" + fmtTime(state.duration) + ").");
+      return null;
+    }
+    return { start: start, end: end };
+  }
+
+  async function startCut() {
+    clearError();
+    const t = cutSeconds();
+    if (!t) return;
+    $("btnCut").disabled = true;
+    $("cutProgress").style.display = "block";
+    $("cutBar").style.width = "0%";
+    setStatus($("cutStatus"), "Cortando...");
+    try {
+      await api("/api/cut", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(t)
+      });
+      ensurePolling();
+    } catch (e) {
+      $("btnCut").disabled = false;
+      setStatus($("cutStatus"), e.message, "err");
+    }
+  }
+
+  function ensurePolling() {
+    if (state.polling) return;
+    state.polling = setInterval(refresh, 600);
+  }
+  function stopPolling() {
+    if (state.polling) { clearInterval(state.polling); state.polling = null; }
+  }
+
+  async function refresh() {
+    let s;
+    try { s = await api("/api/state"); } catch (e) { return; }
+    // ferramentas
+    if (s.tools_ok === false) {
+      $("toolsWarn").textContent = "Atenção: " + (s.tools_error || "ferramentas ausentes");
+      $("toolsWarn").classList.remove("hidden");
+    } else {
+      $("toolsWarn").classList.add("hidden");
+    }
+
+    // entrada
+    if (s.has_input && s.input_name !== state.lastInput) {
+      state.lastInput = s.input_name;
+      state.duration = s.duration || 0;
+      $("cutCard").classList.remove("hidden");
+      $("video").src = "/api/video?t=" + Date.now();
+      $("videoMeta").textContent = "Arquivo: " + s.input_name + " · Duração: " + fmtTime(state.duration);
+      $("eMin").value = Math.floor((s.duration || 0) / 60);
+      const rem = (s.duration || 0) % 60;
+      $("eSeg").value = Math.floor(rem);
+      $("eDec").value = Math.floor((rem - Math.floor(rem)) * 10 + 1e-6);
+      setHMS("s", 0);
+    }
+
+    if (s.busy) {
+      ensurePolling();
+      if (s.phase === "download") {
+        $("dlProgress").style.display = "block";
+        $("dlBar").style.width = (s.progress || 0) + "%";
+        setStatus($("dlStatus"), s.status || "Baixando...");
+        $("btnDownload").disabled = true;
+        $("btnCut").disabled = true;
+      } else if (s.phase === "cut") {
+        $("cutProgress").style.display = "block";
+        $("cutBar").style.width = (s.progress || 0) + "%";
+        setStatus($("cutStatus"), s.status || "Cortando...");
+        $("btnDownload").disabled = true;
+        $("btnCut").disabled = true;
+      }
+    } else {
+      $("btnDownload").disabled = false;
+      $("btnCut").disabled = false;
+      if (s.phase === "idle") {
+        if (s.error) {
+          $("btnDownload").disabled = false;
+          if (s.has_input && !s.busy) {
+            setStatus($("cutStatus"), s.error, "err");
+          } else {
+            $("dlProgress").style.display = "block";
+            setStatus($("dlStatus"), s.error, "err");
+          }
+        } else if (s.status) {
+          if (s.phase === "idle" && s.has_output && s.status.indexOf("Corte pronto") === 0) {
+            setStatus($("cutStatus"), s.status, "ok");
+            setStatus($("dlStatus"), "");
+          } else if (s.has_input) {
+            setStatus($("dlStatus"), "");
+            if (s.status.indexOf("Vídeo baixado") === 0) {
+              $("dlProgress").style.display = "block";
+              $("dlBar").style.width = "100%";
+              setStatus($("dlStatus"), s.status, "ok");
+              setStatus($("cutStatus"), "");
+            }
+          }
+        }
+      }
+      if (!s.busy) {
+        // para o polling se nada está rodando
+        stopPolling();
+      }
+    }
+
+    // saída
+    if (s.has_output && s.output_name !== state.lastOutput) {
+      state.lastOutput = s.output_name;
+      $("resultCard").classList.remove("hidden");
+      $("outPath").textContent = s.output_path || s.output_name;
+      $("btnSave").href = "/api/output?t=" + Date.now();
+    }
+  }
+
+  $("btnDownload").addEventListener("click", startDownload);
+  $("btnCut").addEventListener("click", startCut);
+  $("useStart").addEventListener("click", () => setHMS("s", $("video").currentTime || 0));
+  $("useEnd").addEventListener("click", () => setHMS("e", $("video").currentTime || 0));
+  $("url").addEventListener("keydown", (e) => { if (e.key === "Enter") startDownload(); });
+
+  refresh();
+  setInterval(refresh, 1500);
+})();
+</script>
+</body>
+</html>

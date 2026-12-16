@@ -1,0 +1,27 @@
+VIXYA CORTES - Windows
+======================
+
+COMO USAR
+1. Extraia esta pasta no seu PC (ex.: C:\VixyaCortes).
+2. Abra VixyaCortes.exe (pode aparecer um aviso do Windows; clique em "Mais informacoes" -> "Executar assim mesmo" se aparecer).
+3. O navegador abre sozinho. Cole o link do video do YouTube.
+4. Marque a confirmacao de direito de uso e clique em "Baixar video".
+5. Preencha Inicio e Fim em minutos, segundos e decimos.
+6. Clique em "Cortar e salvar MP4".
+
+ONDE FICA O ARQUIVO
+- Cortes:   Videos\VixyaCortes\cortes
+- Baixados: Videos\VixyaCortes\downloads
+(a pasta "Videos" do seu usuario do Windows)
+
+OBSERVACOES
+- Tudo roda no seu PC (download e corte). A VPS nao e usada.
+- Resolucao maxima: 1080p. Video unico, sem playlist.
+- Use apenas conteudo proprio, autorizado ou com licenca que permita.
+- Feche a janela preta do VixyaCortes para encerrar o programa.
+
+Arquivos do pacote:
+- VixyaCortes.exe  (programa)
+- yt-dlp.exe        (baixa o video)
+- ffmpeg.exe        (corta o video)
+- ffprobe.exe       (le a duracao)
