@@ -16,10 +16,10 @@ O `.zip` já leva junto `yt-dlp.exe`, `ffmpeg.exe` e `ffprobe.exe` — não prec
 2. Marque a confirmação de que você tem direito de usar o conteúdo e clique em **Baixar vídeo**.
 3. Com o vídeo carregado, preencha **Início** e **Fim** em minutos, segundos (0–59) e décimos (0–9). Dá para usar os botões "Usar posição do vídeo" com o player.
 4. Clique em **Cortar e salvar MP4**. O corte é feito com reencodagem local (precisão de 0,1 s) e salvo em:
-   - `Seus Documentos/Vídeos\VixyaCortes\cortes\...mp4` (pasta `Vídeos` do Windows)
+   - `C:\Users\<seu-usuario>\Videos\VixyaCortes\cortes\...mp4`
    - e também dá para baixar pelo próprio navegador.
 
-Os vídeos baixados ficam em `Vídeos\VixyaCortes\downloads`.
+Os vídeos baixados ficam em `C:\Users\<seu-usuario>\Videos\VixyaCortes\downloads`.
 
 ## O que é feito onde
 
