@@ -1,6 +1,8 @@
 # Vixya Cortes (Windows)
 
-Aplicativo local para **baixar um vídeo do YouTube no seu PC e cortar um trecho exato** (minutos, segundos e décimos). Tudo roda no seu computador: a VPS do Vixya não é usada, e o app de celular do Vixya não é tocado.
+Aplicativo local para **baixar um vídeo do YouTube no seu PC e cortar um trecho exato** (minutos, segundos e décimos). É separado do app de celular e do backend do Vixya: tudo roda no seu computador, e a VPS não é usada para baixar nem cortar.
+
+**Comece por [`AGENTS.md`](AGENTS.md)** (regras, estado atual em §7 e referência). Documentos: [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) (como trabalhar na VPS), [`APRENDIZADOS.md`](APRENDIZADOS.md) (diário técnico), [`ATUALIZACOES.md`](ATUALIZACOES.md) (o que mudou para o usuário) e [`IMPOSSIVEL.md`](IMPOSSIVEL.md) (o que não deu e por quê).
 
 ## Baixar
 
@@ -8,7 +10,7 @@ Aplicativo local para **baixar um vídeo do YouTube no seu PC e cortar um trecho
 2. Extraia a pasta (clique direito → Extrair tudo) em qualquer lugar, ex.: `C:\VixyaCortes`.
 3. Abra **`VixyaCortes.exe`**. O navegador abre sozinho em `http://127.0.0.1:...`.
 
-O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no YouTube), `ffmpeg.exe` e `ffprobe.exe` — não precisa instalar nada.
+O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no YouTube), `ffmpeg.exe`, `ffprobe.exe` e `LEIA-ME.txt` — não precisa instalar nada.
 
 ## Como usar
 
@@ -37,9 +39,11 @@ Os vídeos baixados ficam em `C:\Users\<seu-usuario>\Videos\VixyaCortes\download
 - Links aceitos: `youtube.com`, `m.youtube.com`, `music.youtube.com`, `youtu.be`.
 - **Direito de uso:** use apenas conteúdo próprio, autorizado pelo dono ou com licença que permita o uso. O YouTube só permite download com autorização.
 
-## Para quem for recompilar
+## Rodar e verificar
 
-O código-fonte está neste repositório (`main.go` + `web/index.html`, Go 1.23). O executável Windows é gerado com:
+- Guarda dos docs (leve, roda a qualquer hora): `python3 scripts/guarda_docs.py` → tem de imprimir "ok".
+- Conferir o Release e o link fixo: `scripts/conferir_release.sh vX.Y.Z` → tem de imprimir "ok".
+- Build/verificação de código na VPS seguem [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) e o §3 do [`AGENTS.md`](AGENTS.md). O `.exe` Windows é gerado com:
 
 ```bash
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o VixyaCortes.exe .

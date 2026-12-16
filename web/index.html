@@ -95,7 +95,7 @@
   <header>
     <div class="logo">V</div>
     <div>
-      <h1>Vixya Cortes <span class="badge" id="ver">v1.0.0</span></h1>
+      <h1>Vixya Cortes <span class="badge" id="ver">v1.0.2</span></h1>
       <div class="sub">Baixe vídeo do YouTube e corte no seu PC. Nada é enviado para a VPS.</div>
     </div>
   </header>
@@ -299,6 +299,7 @@
   async function refresh() {
     let s;
     try { s = await api("/api/state"); } catch (e) { return; }
+    if (s.version) $("ver").textContent = "v" + s.version;
     // ferramentas
     if (s.tools_ok === false) {
       $("toolsWarn").textContent = "Atenção: " + (s.tools_error || "ferramentas ausentes");

@@ -27,7 +27,7 @@ import (
 //go:embed web/index.html
 var webIndex []byte
 
-const appVersion = "1.0.0"
+const appVersion = "1.0.2"
 
 type State struct {
 	Busy       bool    `json:"busy"`
@@ -45,6 +45,7 @@ type State struct {
 	ToolsOK    bool    `json:"tools_ok"`
 	ToolsError string  `json:"tools_error"`
 	Last       string  `json:"last"`
+	Version    string  `json:"version"`
 }
 
 type app struct {
@@ -207,6 +208,7 @@ func (a *app) snapshot() State {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	s := a.state
+	s.Version = appVersion
 	s.HasInput = a.currentInput != ""
 	if s.HasInput {
 		s.InputName = filepath.Base(a.currentInput)
