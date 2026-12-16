@@ -333,7 +333,7 @@
       if (s.phase === "idle") {
         if (s.error) {
           $("btnDownload").disabled = false;
-          if (s.has_input && !s.busy) {
+          if (s.last === "cut") {
             setStatus($("cutStatus"), s.error, "err");
           } else {
             $("dlProgress").style.display = "block";

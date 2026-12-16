@@ -44,6 +44,7 @@ type State struct {
 	OutputPath string  `json:"output_path"`
 	ToolsOK    bool    `json:"tools_ok"`
 	ToolsError string  `json:"tools_error"`
+	Last       string  `json:"last"`
 }
 
 type app struct {
@@ -273,6 +274,7 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 	a.state.Status = "Baixando vídeo..."
 	a.state.Error = ""
 	a.state.URL = u
+	a.state.Last = "download"
 	a.mu.Unlock()
 
 	go a.runDownload(u)
@@ -458,6 +460,7 @@ func (a *app) handleCut(w http.ResponseWriter, r *http.Request) {
 	a.state.Progress = 0
 	a.state.Status = "Cortando o vídeo..."
 	a.state.Error = ""
+	a.state.Last = "cut"
 	a.mu.Unlock()
 
 	go a.runCut(req.Start, req.End)
