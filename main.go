@@ -332,21 +332,8 @@ func (a *app) runDownload(rawURL string) {
 	cmd := exec.CommandContext(ctx, a.ytdlpPath, args...)
 	cmd.Dir = a.downloadsDir
 	cmd.Env = a.envWithTools()
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		fail("Erro ao iniciar o yt-dlp: " + err.Error())
-		return
-	}
 	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	if err := cmd.Start(); err != nil {
-		fail("Erro ao iniciar o yt-dlp: " + err.Error())
-		return
-	}
-	sc := bufio.NewScanner(stdout)
-	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-	for sc.Scan() {
-		line := strings.TrimSpace(sc.Text())
+	parser := &lineParser{fn: func(line string) {
 		if strings.HasPrefix(line, "download:") {
 			v := strings.TrimSpace(strings.TrimPrefix(line, "download:"))
 			v = strings.TrimSuffix(v, "%")
@@ -357,6 +344,12 @@ func (a *app) runDownload(rawURL string) {
 				a.mu.Unlock()
 			}
 		}
+	}}
+	cmd.Stdout = parser
+	cmd.Stderr = io.MultiWriter(&stderr, parser)
+	if err := cmd.Start(); err != nil {
+		fail("Erro ao iniciar o yt-dlp: " + err.Error())
+		return
 	}
 	waitErr := cmd.Wait()
 	if waitErr != nil {
@@ -607,6 +600,31 @@ func (a *app) probeDuration(path string) (float64, error) {
 		return 0, err
 	}
 	return strconv.ParseFloat(strings.TrimSpace(string(out)), 64)
+}
+
+// lineParser divide a saída do processo em linhas e chama fn para cada uma.
+type lineParser struct {
+	mu  sync.Mutex
+	buf []byte
+	fn  func(string)
+}
+
+func (l *lineParser) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.buf = append(l.buf, p...)
+	for {
+		i := bytes.IndexByte(l.buf, '\n')
+		if i < 0 {
+			break
+		}
+		line := strings.TrimSpace(string(l.buf[:i]))
+		l.buf = l.buf[i+1:]
+		if line != "" && l.fn != nil {
+			l.fn(line)
+		}
+	}
+	return len(p), nil
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
