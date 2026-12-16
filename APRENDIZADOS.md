@@ -2,6 +2,15 @@
 
 Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo; a regra curta de um erro que custou caro vai para o `AGENTS.md` §2 ("Armadilhas que valem hoje").
 
+## 2026-12-16 — v1.1.0 (design: timeline, prévia, histórico, cancelar e acessibilidade)
+- **Causa:** pedido do dono depois da revisão de design: aplicar todos os itens de impacto alto, médio e visual/acessibilidade na página do Vixya Cortes.
+- **Feito:**
+  - endpoint novo `/api/cancel` (context cancel no processo; remove parcial de download e o MP4 em corte), `/api/select` (reaproveita vídeo do histórico validando só o nome dentro de `downloads/`), `/api/open-folder` (Explorer no Windows; `xdg-open`/`open` nos testes), `/api/update-ytdlp` (baixa o release oficial e substitui o binário, só ocioso), `/api/output?name=` (cortes antigos), campos `eta`/`speed`/`history` no estado e histórico persistido em `history.json` (12 itens);
+  - `progress-template` do yt-dlp agora traz percentual, ETA e velocidade; corte calcula ETA/velocidade a partir do `out_time_ms`;
+  - página: timeline com marcadores arrastáveis e por teclado (setas/Shift/Home/End), seleção e duração, clique para buscar, playhead, prévia do trecho, validação ao digitar, histórico ("Cortar outro trecho"/"Baixar"), "Abrir pasta"/"Copiar caminho", "Colar", cookies em `<details>`, `shorts` no hint, tema claro/escuro, logo SVG, foco visível, ARIA/progressbar e textos maiores.
+- **Validação:** `go vet` ok; build Linux/Windows ok (`PE32+ x86-64`); `node --check` ok; conferência de IDs do JS (nenhum faltando); teste funcional na VPS com yt-dlp falso e vídeo de 2 s: version 1.1.0, validações de link/confirmação/duração, download com cookies+ETA, corte 0,5→1,2 s = 0,700000 s, histórico em disco e recarregado no reinício, `/api/select`, `/api/output?name=`, `/api/open-folder` (mock), `/api/cancel` (mock lento com `exec /bin/sleep`) e `/api/update-ytdlp` (baixou yt-dlp 2026.12.12, 40 MB, executou `--version`). O teste do contador de UI (arrastar/teclado/tema) fica para o Windows do dono.
+- **Pendência:** dono testar a interface no Windows.
+
 ## 2026-12-16 — v1.0.2 (selo da tela e appVersion mostravam 1.0.0)
 - **Causa:** ao preparar a v1.0.1, o `appVersion` do `main.go` e o selo estático `v1.0.0` do `web/index.html` não foram subidos; o guarda de docs (`scripts/guarda_docs.py`) acusou a divergência entre §7/ATUALIZACOES (1.0.1) e `main.go` (1.0.0).
 - **Feito:** `appVersion = "1.0.2"`; `State.Version` exposto em `/api/state` e o selo da página passa a ser preenchido pelo servidor (acaba o número fixo no HTML); `ATUALIZACOES.md`, §7 e diário atualizados; release `v1.0.2` publicado; o workflow `Build Windows` rodou na tag e substituiu o asset `VixyaCortes-Windows.zip` (150.025.821 bytes, ~143 MiB).

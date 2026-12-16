@@ -16,10 +16,12 @@ O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no
 
 1. Cole o link do vídeo do YouTube (vídeo único; não aceita playlist).
 2. Marque a confirmação de que você tem direito de usar o conteúdo e clique em **Baixar vídeo**. Se o YouTube pedir login ("confirme que você não é um robô"), escolha seu navegador no campo opcional de cookies (Chrome/Edge/Firefox).
-3. Com o vídeo carregado, preencha **Início** e **Fim** em minutos, segundos (0–59) e décimos (0–9). Dá para usar os botões "Usar posição do vídeo" com o player.
+3. Com o vídeo carregado, escolha **Início** e **Fim** em minutos, segundos (0–59) e décimos (0–9) — ou arraste os marcadores da linha do tempo / use o teclado. Dá para usar "Usar posição do vídeo" e **Ver/ouvir trecho** para conferir o intervalo antes de cortar.
 4. Clique em **Cortar e salvar MP4**. O corte é feito com reencodagem local (precisão de 0,1 s) e salvo em:
    - `C:\Users\<seu-usuario>\Videos\VixyaCortes\cortes\...mp4`
-   - e também dá para baixar pelo próprio navegador.
+   - e também dá para baixar pelo próprio navegador, abrir a pasta ou copiar o caminho.
+5. O progresso mostra porcentagem, tempo restante e velocidade; **Cancelar tarefa** interrompe download ou corte. A seção **Recentes** guarda os últimos downloads e cortes: "Cortar outro trecho" reaproveita o vídeo baixado e cortes antigos podem ser baixados de novo.
+6. O botão no canto alterna **tema claro/escuro**; o rodapé tem **Atualizar yt-dlp** para quando o YouTube mudar.
 
 Os vídeos baixados ficam em `C:\Users\<seu-usuario>\Videos\VixyaCortes\downloads`.
 

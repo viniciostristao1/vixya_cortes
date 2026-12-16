@@ -27,25 +27,35 @@ import (
 //go:embed web/index.html
 var webIndex []byte
 
-const appVersion = "1.0.2"
+const appVersion = "1.1.0"
+
+type HistoryItem struct {
+	Kind string `json:"kind"`
+	Name string `json:"name"`
+	Time string `json:"time"`
+	Size int64  `json:"size"`
+}
 
 type State struct {
-	Busy       bool    `json:"busy"`
-	Phase      string  `json:"phase"`
-	Progress   float64 `json:"progress"`
-	Status     string  `json:"status"`
-	Error      string  `json:"error"`
-	HasInput   bool    `json:"has_input"`
-	InputName  string  `json:"input_name"`
-	URL        string  `json:"url"`
-	Duration   float64 `json:"duration"`
-	HasOutput  bool    `json:"has_output"`
-	OutputName string  `json:"output_name"`
-	OutputPath string  `json:"output_path"`
-	ToolsOK    bool    `json:"tools_ok"`
-	ToolsError string  `json:"tools_error"`
-	Last       string  `json:"last"`
-	Version    string  `json:"version"`
+	Busy       bool          `json:"busy"`
+	Phase      string        `json:"phase"`
+	Progress   float64       `json:"progress"`
+	Status     string        `json:"status"`
+	Error      string        `json:"error"`
+	ETA        string        `json:"eta"`
+	Speed      string        `json:"speed"`
+	HasInput   bool          `json:"has_input"`
+	InputName  string        `json:"input_name"`
+	URL        string        `json:"url"`
+	Duration   float64       `json:"duration"`
+	HasOutput  bool          `json:"has_output"`
+	OutputName string        `json:"output_name"`
+	OutputPath string        `json:"output_path"`
+	ToolsOK    bool          `json:"tools_ok"`
+	ToolsError string        `json:"tools_error"`
+	Last       string        `json:"last"`
+	Version    string        `json:"version"`
+	History    []HistoryItem `json:"history"`
 }
 
 type app struct {
@@ -61,6 +71,10 @@ type app struct {
 	currentInput string
 	lastOutput   string
 	manifestPath string
+	historyPath  string
+	history      []HistoryItem
+	cancel       context.CancelFunc
+	jobStart     time.Time
 }
 
 func main() {
@@ -85,7 +99,9 @@ func main() {
 		cutsDir:      cutsDir,
 		exeDir:       exeDir,
 		manifestPath: filepath.Join(baseDir, "ultimo_download.txt"),
+		historyPath:  filepath.Join(baseDir, "history.json"),
 	}
+	a.loadHistory()
 	a.ytdlpPath = findTool(exeDir, "yt-dlp")
 	a.ffmpegPath = findTool(exeDir, "ffmpeg")
 	a.ffprobePath = findTool(exeDir, "ffprobe")
@@ -107,6 +123,10 @@ func main() {
 	mux.HandleFunc("/api/cut", a.handleCut)
 	mux.HandleFunc("/api/video", a.handleVideo)
 	mux.HandleFunc("/api/output", a.handleOutput)
+	mux.HandleFunc("/api/cancel", a.handleCancel)
+	mux.HandleFunc("/api/select", a.handleSelect)
+	mux.HandleFunc("/api/open-folder", a.handleOpenFolder)
+	mux.HandleFunc("/api/update-ytdlp", a.handleUpdateYtdlp)
 
 	srv := &http.Server{Handler: mux}
 	fmt.Printf("Vixya Cortes %s\n", appVersion)
@@ -194,6 +214,47 @@ func (a *app) envWithTools() []string {
 	return append(os.Environ(), "PATH="+a.exeDir+sep+os.Getenv("PATH"))
 }
 
+func (a *app) loadHistory() {
+	b, err := os.ReadFile(a.historyPath)
+	if err != nil {
+		return
+	}
+	var h []HistoryItem
+	if json.Unmarshal(b, &h) == nil {
+		if len(h) > 12 {
+			h = h[:12]
+		}
+		a.history = h
+	}
+}
+
+// pushHistoryLocked exige a.mu travado. Mantém o mais recente no topo e grava em disco.
+func (a *app) pushHistoryLocked(kind, name string) {
+	dir := a.downloadsDir
+	if kind == "cut" {
+		dir = a.cutsDir
+	}
+	size := int64(0)
+	if st, err := os.Stat(filepath.Join(dir, name)); err == nil {
+		size = st.Size()
+	}
+	item := HistoryItem{Kind: kind, Name: name, Time: time.Now().Format("02/01 15:04"), Size: size}
+	out := []HistoryItem{item}
+	for _, h := range a.history {
+		if h.Kind == kind && h.Name == name {
+			continue
+		}
+		out = append(out, h)
+	}
+	if len(out) > 12 {
+		out = out[:12]
+	}
+	a.history = out
+	if b, err := json.MarshalIndent(a.history, "", "  "); err == nil {
+		_ = os.WriteFile(a.historyPath, b, 0o644)
+	}
+}
+
 func (a *app) handleIndex(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/" {
 		http.NotFound(w, r)
@@ -218,6 +279,7 @@ func (a *app) snapshot() State {
 		s.OutputName = filepath.Base(a.lastOutput)
 		s.OutputPath = a.lastOutput
 	}
+	s.History = append([]HistoryItem(nil), a.history...)
 	return s
 }
 
@@ -270,9 +332,11 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
 	a.mu.Lock()
 	if a.state.Busy {
 		a.mu.Unlock()
+		cancel()
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "Já existe uma tarefa em andamento. Espere terminar."})
 		return
 	}
@@ -281,11 +345,16 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 	a.state.Progress = 0
 	a.state.Status = "Baixando vídeo..."
 	a.state.Error = ""
+	a.state.ETA = ""
+	a.state.Speed = ""
 	a.state.URL = u
 	a.state.Last = "download"
+	a.lastOutput = ""
+	a.cancel = cancel
+	a.jobStart = time.Now()
 	a.mu.Unlock()
 
-	go a.runDownload(u, browser)
+	go a.runDownload(ctx, cancel, u, browser)
 	writeJSON(w, http.StatusAccepted, map[string]string{"ok": "iniciado"})
 }
 
@@ -314,15 +383,60 @@ func validateYouTubeURL(raw string) error {
 	return nil
 }
 
-func (a *app) runDownload(rawURL, browser string) {
-	fail := func(msg string) {
+func cleanField(s string) string {
+	s = strings.TrimSpace(s)
+	low := strings.ToLower(s)
+	if s == "" || low == "none" || low == "n/a" || low == "na" || low == "unknown" || strings.Contains(low, "unknown") {
+		return ""
+	}
+	return s
+}
+
+func formatETA(sec float64) string {
+	if sec < 1 {
+		return "quase lá"
+	}
+	if sec < 60 {
+		return fmt.Sprintf("%.0fs", math.Ceil(sec))
+	}
+	total := int(math.Ceil(sec))
+	return fmt.Sprintf("%dm%02ds", total/60, total%60)
+}
+
+func isCanceled(ctx context.Context) bool {
+	return errors.Is(ctx.Err(), context.Canceled)
+}
+
+func (a *app) cleanupPartials() {
+	entries, err := os.ReadDir(a.downloadsDir)
+	if err != nil {
+		return
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			continue
+		}
+		low := strings.ToLower(e.Name())
+		if strings.HasSuffix(low, ".part") || strings.HasSuffix(low, ".ytdl") {
+			_ = os.Remove(filepath.Join(a.downloadsDir, e.Name()))
+		}
+	}
+}
+
+func (a *app) runDownload(ctx context.Context, cancel context.CancelFunc, rawURL, browser string) {
+	defer cancel()
+	finish := func(status, errMsg string) {
 		a.mu.Lock()
 		a.state.Busy = false
 		a.state.Phase = "idle"
-		a.state.Error = msg
-		a.state.Status = "Não foi possível baixar."
+		a.state.Error = errMsg
+		a.state.Status = status
+		a.state.ETA = ""
+		a.state.Speed = ""
+		a.cancel = nil
 		a.mu.Unlock()
 	}
+	fail := func(status, msg string) { finish(status, msg) }
 
 	_ = os.Remove(a.manifestPath)
 	args := []string{
@@ -330,7 +444,7 @@ func (a *app) runDownload(rawURL, browser string) {
 		"--no-warnings",
 		"--newline",
 		"--progress",
-		"--progress-template", "download:%(progress._percent_str)s",
+		"--progress-template", "download:%(progress._percent_str)s|%(progress._eta_str)s|%(progress._speed_str)s",
 		"--print-to-file", "after_move:filepath", a.manifestPath,
 		"--windows-filenames",
 		"-f", "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/best",
@@ -340,41 +454,66 @@ func (a *app) runDownload(rawURL, browser string) {
 		args = append(args, "--cookies-from-browser", browser)
 	}
 	args = append(args, rawURL)
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Minute)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, a.ytdlpPath, args...)
 	cmd.Dir = a.downloadsDir
 	cmd.Env = a.envWithTools()
 	var stderr bytes.Buffer
 	parser := &lineParser{fn: func(line string) {
-		if strings.HasPrefix(line, "download:") {
-			v := strings.TrimSpace(strings.TrimPrefix(line, "download:"))
-			v = strings.TrimSuffix(v, "%")
-			if p, err := strconv.ParseFloat(strings.TrimSpace(v), 64); err == nil {
-				p = math.Max(0, math.Min(100, p))
-				a.mu.Lock()
-				a.state.Progress = p
-				a.mu.Unlock()
+		if !strings.HasPrefix(line, "download:") {
+			return
+		}
+		rest := strings.TrimPrefix(line, "download:")
+		parts := strings.SplitN(rest, "|", 3)
+		pct := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(parts[0]), "%"))
+		p, err := strconv.ParseFloat(pct, 64)
+		if err != nil {
+			return
+		}
+		p = math.Max(0, math.Min(100, p))
+		eta := ""
+		speed := ""
+		if len(parts) > 1 {
+			eta = cleanField(parts[1])
+		}
+		if len(parts) > 2 {
+			speed = cleanField(parts[2])
+		}
+		a.mu.Lock()
+		a.state.Progress = p
+		if eta != "" {
+			a.state.ETA = eta
+		} else if p > 0.5 {
+			if elapsed := time.Since(a.jobStart).Seconds(); elapsed > 0 {
+				a.state.ETA = formatETA(elapsed * (100 - p) / p)
 			}
 		}
+		if speed != "" {
+			a.state.Speed = speed
+		}
+		a.mu.Unlock()
 	}}
 	cmd.Stdout = parser
 	cmd.Stderr = io.MultiWriter(&stderr, parser)
 	if err := cmd.Start(); err != nil {
-		fail("Erro ao iniciar o yt-dlp: " + err.Error())
+		fail("Não foi possível baixar.", "Erro ao iniciar o yt-dlp: "+err.Error())
 		return
 	}
 	waitErr := cmd.Wait()
 	if waitErr != nil {
 		if ctx.Err() != nil {
-			fail("Tempo esgotado no download (45 min).")
+			if isCanceled(ctx) {
+				a.cleanupPartials()
+				fail("Tarefa cancelada.", "Cancelado pelo usuário.")
+			} else {
+				fail("Não foi possível baixar.", "Tempo esgotado no download (45 min).")
+			}
 			return
 		}
 		msg := lastLine(stderr.String())
 		if msg == "" {
 			msg = waitErr.Error()
 		}
-		fail("Falha no download: " + truncate(msg, 300))
+		fail("Não foi possível baixar.", "Falha no download: "+truncate(msg, 300))
 		return
 	}
 
@@ -392,7 +531,7 @@ func (a *app) runDownload(rawURL, browser string) {
 		inputPath = newestFile(a.downloadsDir)
 	}
 	if inputPath == "" || !fileExists(inputPath) {
-		fail("O download terminou, mas não encontrei o arquivo de vídeo.")
+		fail("Não foi possível baixar.", "O download terminou, mas não encontrei o arquivo de vídeo.")
 		return
 	}
 
@@ -403,12 +542,17 @@ func (a *app) runDownload(rawURL, browser string) {
 
 	a.mu.Lock()
 	a.currentInput = inputPath
+	a.lastOutput = ""
 	a.state.Duration = dur
 	a.state.Busy = false
 	a.state.Phase = "idle"
 	a.state.Progress = 100
 	a.state.Status = "Vídeo baixado. Defina o início e o fim do corte."
 	a.state.Error = ""
+	a.state.ETA = ""
+	a.state.Speed = ""
+	a.cancel = nil
+	a.pushHistoryLocked("download", filepath.Base(inputPath))
 	a.mu.Unlock()
 }
 
@@ -446,20 +590,24 @@ func (a *app) handleCut(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
 	a.mu.Lock()
 	if a.currentInput == "" {
 		a.mu.Unlock()
+		cancel()
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Baixe um vídeo primeiro."})
 		return
 	}
 	if a.state.Busy {
 		a.mu.Unlock()
+		cancel()
 		writeJSON(w, http.StatusConflict, map[string]string{"error": "Já existe uma tarefa em andamento. Espere terminar."})
 		return
 	}
 	if a.state.Duration > 0 && req.End > a.state.Duration+0.15 {
 		d := a.state.Duration
 		a.mu.Unlock()
+		cancel()
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": fmt.Sprintf("O fim passa da duração do vídeo (%s).", formatTime(d))})
 		return
 	}
@@ -471,20 +619,28 @@ func (a *app) handleCut(w http.ResponseWriter, r *http.Request) {
 	a.state.Progress = 0
 	a.state.Status = "Cortando o vídeo..."
 	a.state.Error = ""
+	a.state.ETA = ""
+	a.state.Speed = ""
 	a.state.Last = "cut"
+	a.cancel = cancel
+	a.jobStart = time.Now()
 	a.mu.Unlock()
 
-	go a.runCut(req.Start, req.End)
+	go a.runCut(ctx, cancel, req.Start, req.End)
 	writeJSON(w, http.StatusAccepted, map[string]string{"ok": "iniciado"})
 }
 
-func (a *app) runCut(start, end float64) {
-	fail := func(msg string) {
+func (a *app) runCut(ctx context.Context, cancel context.CancelFunc, start, end float64) {
+	defer cancel()
+	finish := func(status, errMsg string) {
 		a.mu.Lock()
 		a.state.Busy = false
 		a.state.Phase = "idle"
-		a.state.Error = msg
-		a.state.Status = "Não foi possível cortar."
+		a.state.Error = errMsg
+		a.state.Status = status
+		a.state.ETA = ""
+		a.state.Speed = ""
+		a.cancel = nil
 		a.mu.Unlock()
 	}
 
@@ -496,7 +652,7 @@ func (a *app) runCut(start, end float64) {
 	outPath := filepath.Join(a.cutsDir, outName)
 	dur := end - start
 	if dur <= 0 {
-		fail("Trecho inválido.")
+		finish("Não foi possível cortar.", "Trecho inválido.")
 		return
 	}
 
@@ -512,19 +668,17 @@ func (a *app) runCut(start, end float64) {
 		"-progress", "pipe:1", "-nostats",
 		outPath,
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
-	defer cancel()
 	cmd := exec.CommandContext(ctx, a.ffmpegPath, args...)
 	cmd.Env = a.envWithTools()
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		fail("Erro ao iniciar o FFmpeg: " + err.Error())
+		finish("Não foi possível cortar.", "Erro ao iniciar o FFmpeg: "+err.Error())
 		return
 	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	if err := cmd.Start(); err != nil {
-		fail("Erro ao iniciar o FFmpeg: " + err.Error())
+		finish("Não foi possível cortar.", "Erro ao iniciar o FFmpeg: "+err.Error())
 		return
 	}
 	sc := bufio.NewScanner(stdout)
@@ -534,10 +688,15 @@ func (a *app) runCut(start, end float64) {
 		if strings.HasPrefix(line, "out_time_ms=") || strings.HasPrefix(line, "out_time_us=") {
 			v := strings.TrimSpace(line[strings.Index(line, "=")+1:])
 			if us, err := strconv.ParseFloat(v, 64); err == nil {
-				p := (us / 1e6) / dur * 100
+				done := us / 1e6
+				p := done / dur * 100
 				p = math.Max(0, math.Min(99, p))
 				a.mu.Lock()
 				a.state.Progress = p
+				if elapsed := time.Since(a.jobStart).Seconds(); elapsed > 0.2 && done > 0.05 {
+					a.state.ETA = formatETA((dur - done) * (elapsed / done))
+					a.state.Speed = fmt.Sprintf("%.1fx", done/elapsed)
+				}
 				a.mu.Unlock()
 			}
 		}
@@ -546,7 +705,11 @@ func (a *app) runCut(start, end float64) {
 	if waitErr != nil {
 		if ctx.Err() != nil {
 			_ = os.Remove(outPath)
-			fail("Tempo esgotado no corte (30 min).")
+			if isCanceled(ctx) {
+				finish("Tarefa cancelada.", "Cancelado pelo usuário.")
+			} else {
+				finish("Não foi possível cortar.", "Tempo esgotado no corte (30 min).")
+			}
 			return
 		}
 		msg := lastLine(stderr.String())
@@ -554,11 +717,11 @@ func (a *app) runCut(start, end float64) {
 			msg = waitErr.Error()
 		}
 		_ = os.Remove(outPath)
-		fail("Falha no corte: " + truncate(msg, 300))
+		finish("Não foi possível cortar.", "Falha no corte: "+truncate(msg, 300))
 		return
 	}
 	if !fileExists(outPath) {
-		fail("O FFmpeg terminou, mas o arquivo de saída não foi encontrado.")
+		finish("Não foi possível cortar.", "O FFmpeg terminou, mas o arquivo de saída não foi encontrado.")
 		return
 	}
 
@@ -569,7 +732,184 @@ func (a *app) runCut(start, end float64) {
 	a.state.Progress = 100
 	a.state.Status = "Corte pronto! O arquivo foi salvo no seu computador."
 	a.state.Error = ""
+	a.state.ETA = ""
+	a.state.Speed = ""
+	a.cancel = nil
+	a.pushHistoryLocked("cut", outName)
 	a.mu.Unlock()
+}
+
+func (a *app) handleCancel(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "método não permitido", http.StatusMethodNotAllowed)
+		return
+	}
+	if !sameOrigin(r) {
+		http.Error(w, "origem não permitida", http.StatusForbidden)
+		return
+	}
+	a.mu.Lock()
+	if !a.state.Busy {
+		a.mu.Unlock()
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Nenhuma tarefa em andamento."})
+		return
+	}
+	if a.cancel != nil {
+		a.cancel()
+		a.state.Status = "Cancelando..."
+	}
+	a.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]string{"ok": "cancelando"})
+}
+
+func (a *app) handleSelect(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "método não permitido", http.StatusMethodNotAllowed)
+		return
+	}
+	if !sameOrigin(r) {
+		http.Error(w, "origem não permitida", http.StatusForbidden)
+		return
+	}
+	var req struct {
+		Name string `json:"name"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 16*1024)).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "pedido inválido"})
+		return
+	}
+	name := strings.TrimSpace(req.Name)
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, `/\`) || filepath.Base(name) != name {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "Arquivo inválido."})
+		return
+	}
+	path := filepath.Join(a.downloadsDir, name)
+	if !fileExists(path) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "Arquivo não encontrado na pasta de downloads."})
+		return
+	}
+	a.mu.Lock()
+	if a.state.Busy {
+		a.mu.Unlock()
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Já existe uma tarefa em andamento. Espere terminar."})
+		return
+	}
+	a.mu.Unlock()
+	dur := 0.0
+	if p, err := a.probeDuration(path); err == nil && p > 0 {
+		dur = p
+	}
+	a.mu.Lock()
+	a.currentInput = path
+	a.lastOutput = ""
+	a.state.Duration = dur
+	a.state.Busy = false
+	a.state.Phase = "idle"
+	a.state.Error = ""
+	a.state.ETA = ""
+	a.state.Speed = ""
+	a.state.Last = "download"
+	a.state.Status = "Vídeo selecionado do histórico. Defina o início e o fim do corte."
+	a.mu.Unlock()
+	writeJSON(w, http.StatusOK, map[string]string{"ok": "selecionado"})
+}
+
+func (a *app) handleOpenFolder(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "método não permitido", http.StatusMethodNotAllowed)
+		return
+	}
+	if !sameOrigin(r) {
+		http.Error(w, "origem não permitida", http.StatusForbidden)
+		return
+	}
+	_ = os.MkdirAll(a.cutsDir, 0o755)
+	var cmd *exec.Cmd
+	switch runtime.GOOS {
+	case "windows":
+		cmd = exec.Command("explorer.exe", a.cutsDir)
+	case "darwin":
+		cmd = exec.Command("open", a.cutsDir)
+	default:
+		cmd = exec.Command("xdg-open", a.cutsDir)
+	}
+	if err := cmd.Start(); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Não foi possível abrir a pasta: " + err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"ok": "abrindo"})
+}
+
+func (a *app) handleUpdateYtdlp(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "método não permitido", http.StatusMethodNotAllowed)
+		return
+	}
+	if !sameOrigin(r) {
+		http.Error(w, "origem não permitida", http.StatusForbidden)
+		return
+	}
+	a.mu.Lock()
+	if a.state.Busy {
+		a.mu.Unlock()
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "Espere a tarefa atual terminar antes de atualizar o yt-dlp."})
+		return
+	}
+	target := a.ytdlpPath
+	a.mu.Unlock()
+	if target == "" || filepath.Dir(target) != a.exeDir {
+		name := "yt-dlp"
+		if runtime.GOOS == "windows" {
+			name = "yt-dlp.exe"
+		}
+		target = filepath.Join(a.exeDir, name)
+	}
+	dlName := "yt-dlp_linux"
+	switch runtime.GOOS {
+	case "windows":
+		dlName = "yt-dlp.exe"
+	case "darwin":
+		dlName = "yt-dlp_macos"
+	}
+	dlURL := "https://github.com/yt-dlp/yt-dlp/releases/latest/download/" + dlName
+	client := &http.Client{Timeout: 5 * time.Minute}
+	resp, err := client.Get(dlURL)
+	if err != nil {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Falha ao baixar o yt-dlp: " + err.Error()})
+		return
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": fmt.Sprintf("Falha ao baixar o yt-dlp: HTTP %d", resp.StatusCode)})
+		return
+	}
+	tmp, err := os.CreateTemp(a.baseDir, "yt-dlp-*")
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Não foi possível criar arquivo temporário: " + err.Error()})
+		return
+	}
+	tmpName := tmp.Name()
+	n, err := io.Copy(tmp, io.LimitReader(resp.Body, 300*1024*1024))
+	closeErr := tmp.Close()
+	if err != nil || closeErr != nil {
+		_ = os.Remove(tmpName)
+		writeJSON(w, http.StatusBadGateway, map[string]string{"error": "Falha ao salvar o yt-dlp baixado."})
+		return
+	}
+	if err := os.Rename(tmpName, target); err != nil {
+		_ = os.Remove(target)
+		if err2 := os.Rename(tmpName, target); err2 != nil {
+			_ = os.Remove(tmpName)
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Não foi possível substituir o yt-dlp: " + err2.Error()})
+			return
+		}
+	}
+	_ = os.Chmod(target, 0o755)
+	a.mu.Lock()
+	a.ytdlpPath = target
+	a.mu.Unlock()
+	a.checkTools()
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "size": n, "path": target})
 }
 
 func (a *app) handleVideo(w http.ResponseWriter, r *http.Request) {
@@ -584,15 +924,26 @@ func (a *app) handleVideo(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) handleOutput(w http.ResponseWriter, r *http.Request) {
-	a.mu.Lock()
-	p := a.lastOutput
-	a.mu.Unlock()
+	name := r.URL.Query().Get("name")
+	var p string
+	if name != "" {
+		n := strings.TrimSpace(name)
+		if n == "" || n == "." || n == ".." || strings.ContainsAny(n, `/\`) || filepath.Base(n) != n {
+			http.Error(w, "arquivo inválido", http.StatusBadRequest)
+			return
+		}
+		p = filepath.Join(a.cutsDir, n)
+	} else {
+		a.mu.Lock()
+		p = a.lastOutput
+		a.mu.Unlock()
+	}
 	if p == "" || !fileExists(p) {
 		http.NotFound(w, r)
 		return
 	}
-	name := filepath.Base(p)
-	w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(name))
+	base := filepath.Base(p)
+	w.Header().Set("Content-Disposition", "attachment; filename*=UTF-8''"+url.PathEscape(base))
 	http.ServeFile(w, r, p)
 }
 

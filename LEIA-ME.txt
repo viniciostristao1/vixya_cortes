@@ -6,8 +6,12 @@ COMO USAR
 2. Abra VixyaCortes.exe (pode aparecer um aviso do Windows; clique em "Mais informacoes" -> "Executar assim mesmo" se aparecer).
 3. O navegador abre sozinho. Cole o link do video do YouTube.
 4. Marque a confirmacao de direito de uso e clique em "Baixar video".
-5. Preencha Inicio e Fim em minutos, segundos e decimos.
-6. Clique em "Cortar e salvar MP4".
+5. Preencha Inicio e Fim em minutos, segundos e decimos (ou arraste os marcadores
+   da linha do tempo). "Ver/ouvir trecho" toca so o intervalo escolhido.
+6. Clique em "Cortar e salvar MP4". Da para "Abrir pasta", "Copiar caminho" e baixar o MP4.
+7. Em "Recentes", use "Cortar outro trecho" num video ja baixado (nao baixa de novo).
+   O botao "Cancelar tarefa" interrompe download/corte; o canto alterna tema claro/escuro;
+   no rodape, "Atualizar yt-dlp" atualiza o baixador quando o YouTube mudar.
 
 ONDE FICA O ARQUIVO
 - Cortes:   Videos\VixyaCortes\cortes

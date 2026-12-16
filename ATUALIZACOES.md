@@ -2,6 +2,16 @@
 
 Mudanças visíveis para o usuário. Topo = mais recente.
 
+## v1.1.0 (2026-12-16)
+- **Linha do tempo visual:** arraste os marcadores de início e fim (ou use o teclado), veja o trecho destacado e a duração na hora; clique na linha para mover o vídeo.
+- **Prévia do trecho:** botão "Ver/ouvir trecho" toca só o intervalo escolhido antes de cortar.
+- **Resultado mais útil:** botões "Abrir pasta", "Copiar caminho" e "Baixar MP4".
+- **Progresso melhor:** barra com porcentagem, tempo restante estimado e velocidade; botão **Cancelar tarefa** durante download/corte.
+- **Recentes:** últimos downloads e cortes; "Cortar outro trecho" reaproveita um vídeo já baixado sem baixar de novo; cortes antigos podem ser baixados outra vez.
+- **Validação enquanto digita:** avisa se segundos/décimos estão fora, se o fim é menor que o início ou se passa da duração do vídeo.
+- **Mais opções:** botão "Colar" no link, suporte a `youtube.com/shorts` e cookies do navegador recolhidos em "Avançado".
+- **Visual e acessibilidade:** logo próprio, tema claro/escuro, foco visível, navegação por teclado, textos maiores nos tempos, rótulos ARIA; rodapé com versão e botão "Atualizar yt-dlp".
+
 ## v1.0.2 (2026-12-16)
 - **Versão exibida corrigida:** o selo no topo da página e o console agora mostram a versão certa (a v1.0.1 ainda dizia `v1.0.0` por dentro).
 - O resto continua igual à v1.0.1: Deno incluído, cookies opcionais e corte exato em 0,1 s.

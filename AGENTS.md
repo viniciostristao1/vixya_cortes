@@ -46,10 +46,11 @@ Mapa: §0 ordem de leitura · §1 regras de ouro · §2 código, armadilhas e l�
 ## 2. Código: convenções, armadilhas e lógica central
 **Convenções** (conferidas no código em 2026-12-16):
 - **Go 1.23**, biblioteca padrão apenas; `main.go` embute `web/index.html` com `//go:embed`.
-- **Servidor local** em `127.0.0.1` com porta automática; abre o navegador em `http://127.0.0.1:<porta>/` (no Windows, `rundll32 url.dll,FileProtocolHandler`). Endpoints: `/api/state`, `/api/download`, `/api/cut`, `/api/video`, `/api/output`.
-- **Dados no PC:** `%USERPROFILE%\Videos\VixyaCortes\downloads` e `...\cortes`; manifest do último download em `...\ultimo_download.txt`.
+- **Servidor local** em `127.0.0.1` com porta automática; abre o navegador em `http://127.0.0.1:<porta>/` (no Windows, `rundll32 url.dll,FileProtocolHandler`). Endpoints: `/api/state`, `/api/download`, `/api/cut`, `/api/video`, `/api/output` (aceita `?name=`), `/api/cancel`, `/api/select`, `/api/open-folder`, `/api/update-ytdlp`.
+- **Dados no PC:** `%USERPROFILE%\Videos\VixyaCortes\downloads` e `...\cortes`; manifest do último download em `...\ultimo_download.txt`; histórico em `...\history.json` (12 itens, `kind` `download`/`cut`).
 - **Ferramentas externas** ficam ao lado do `.exe`: `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`; o PATH do processo inclui a pasta do executável.
-- **Download:** `yt-dlp --no-playlist --windows-filenames -f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/best"`, com `--print-to-file after_move:filepath <manifest>`; cookies opcionais por `--cookies-from-browser chrome|edge|firefox`.
+- **Download:** `yt-dlp --no-playlist --windows-filenames -f "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/best"`, com `--print-to-file after_move:filepath <manifest>`; cookies opcionais por `--cookies-from-browser chrome|edge|firefox`; `--progress-template "download:%(progress._percent_str)s|%(progress._eta_str)s|%(progress._speed_str)s"` alimenta progresso/ETA/velocidade.
+- **Interface (`web/index.html`):** timeline com marcadores arrastáveis (`role=slider`, teclado), prévia do trecho, histórico, tema claro/escuro (`localStorage vc_theme`), status com `aria-live`, barras `role=progressbar`; o selo de versão e o rodapé vêm de `/api/state`.
 - **Corte:** `ffmpeg -ss <início> -i <entrada> -t <duração> -c:v libx264 -preset veryfast -crf 20 -c:a aac -b:a 192k -movflags +faststart`; a reencodagem local garante precisão de 0,1 s.
 - **Texto da interface** em pt-BR dentro de `web/index.html`; sem dependências externas.
 - **`main.go`:** `appVersion` é a fonte da versão (ex.: `"1.0.1"`). Mantenha igual ao topo do `ATUALIZACOES.md` e ao §7; o `scripts/guarda_docs.py` confere.
@@ -66,7 +67,9 @@ Mapa: §0 ordem de leitura · §1 regras de ouro · §2 código, armadilhas e l�
 **Lógica central:**
 - **Baixar:** valida o link (só `youtube.com`, `m.youtube.com`, `music.youtube.com`, `youtu.be`), exige confirmação, roda um trabalho por vez, salva em `downloads/`, mede a duração com `ffprobe` e guarda `currentInput`.
 - **Cortar:** valida `início >= 0`, `fim > início` e `fim <= duração + 0,15 s` (ajusta até a duração se passar pouco); gera `..._corte_<início>-<fim>.mp4` em `cortes/` e guarda `lastOutput` para o download pelo navegador.
-- **Estado:** um único job por vez (`busy`); o estado é exposto por `/api/state` e a página atualiza por polling.
+- **Cancelar:** `/api/cancel` chama o `context.CancelFunc` do job atual; o download parcial `.part`/`.ytdl` é apagado e o MP4 do corte em andamento é removido; estado vai para "Cancelado pelo usuário.".
+- **Histórico/atalhos:** todo download e corte entra no topo de `history.json` (máx. 12, sem duplicar); `/api/select` só aceita nome simples existente em `downloads/` (reaproveita o vídeo para outro corte); `/api/open-folder` abre `cortes/`; `/api/update-ytdlp` só roda ocioso e substitui `yt-dlp` pelo release oficial. `history.json` é relido ao abrir o programa.
+- **Estado:** um único job por vez (`busy`); o estado (incluindo `eta`, `speed`, `version` e `history`) é exposto por `/api/state` e a página atualiza por polling de 800 ms.
 
 ## 3. Verificação local
 Antes de qualquer coisa pesada na VPS: [`PROTOCOLO_VPS.md`](PROTOCOLO_VPS.md) (memória livre, um comando por vez, apagar `/tmp/opencode/*` no fim).
@@ -104,13 +107,14 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o /tmp/VixyaC
 Não se aplica. O projeto é local; a conversa com o dono é pela sessão.
 
 ## 7. Estado atual (atualizar a cada versão; item do §5)
-**Atualizado em 2026-12-16 · versão `1.0.2`** (`appVersion` em `main.go`; o selo da página vem de `/api/state`).
+**Atualizado em 2026-12-16 · versão `1.1.0`** (`appVersion` em `main.go`; selo e rodapé vêm de `/api/state`).
 - **Repositório público:** `viniciostristao1/vixya_cortes` (`main`).
-- **Publicado:** release `v1.0.2` (Latest, 2026-12-16), asset único `VixyaCortes-Windows.zip` com 150.025.821 bytes (~143 MiB, gerado pelo workflow `Build Windows`); o link fixo `https://github.com/viniciostristao1/vixya_cortes/releases/latest/download/VixyaCortes-Windows.zip` respondeu HTTP 200 e foi conferido por `scripts/conferir_release.sh` em 2026-12-16. Conteúdo do `.zip`: `VixyaCortes.exe`, `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`, `LEIA-ME.txt`.
-- **Histórico das versões do dia:** `v1.0.0` (primeira versão Windows, sem Deno); `v1.0.1` (Deno + cookies; o binário/selo ainda dizia 1.0.0); `v1.0.2` (corrige a versão exibida e o selo dinâmico). O workflow rodou e passou nas três tags.
-- **Conferências de 2026-12-16:** `go vet` ok; build Linux e Windows ok (PE32+ x86-64); fluxo com yt-dlp falso + vídeo de 2 s gerou corte de 0,700000 s (H.264 + AAC) para 0,5→1,2 s; link inválido, confirmação ausente e fim além da duração recusados; `/api/output` HTTP 200; JS passou em `node --check`; `testzip` do pacote sem erro; `scripts/guarda_docs.py` ok. O `.exe` Windows não foi executado na VPS (sem Wine).
-- **Limite conhecido:** baixar do YouTube de dentro da VPS falha com bloqueio de IP (*Sign in to confirm you're not a bot*); `IMPOSSIVEL.md`. O pacote leva `deno.exe` (runtime JS) e o campo opcional de cookies do navegador (Chrome/Edge/Firefox).
-- **Pendências:** o dono testar no Windows (baixar um vídeo e cortar um trecho); se o YouTube pedir login, usar os cookies do navegador.
+- **Publicado:** release `v1.1.0` (Latest, 2026-12-16), asset único `VixyaCortes-Windows.zip` (o link fixo `https://github.com/viniciostristao1/vixya_cortes/releases/latest/download/VixyaCortes-Windows.zip` está sendo conferido por `scripts/conferir_release.sh` após o workflow da tag). Conteúdo do `.zip`: `VixyaCortes.exe`, `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`, `LEIA-ME.txt`.
+- **Novidades da v1.1.0:** timeline visual com marcadores arrastáveis/teclado, prévia do trecho, ETA/velocidade e cancelar, histórico (`history.json`, "Cortar outro trecho"/"Baixar"), abrir pasta/copiar caminho, validação ao digitar, "Colar", cookies em "Avançado", tema claro/escuro, logo, foco/ARIA/teclado, rodapé com "Atualizar yt-dlp".
+- **Histórico das versões do dia:** `v1.0.0` (primeira versão Windows, sem Deno); `v1.0.1` (Deno + cookies; o binário/selo ainda dizia 1.0.0); `v1.0.2` (corrige a versão exibida e o selo dinâmico); `v1.1.0` (design completo: timeline, prévia, histórico, cancelar, tema/ARIA, atualizar yt-dlp). O workflow rodou e passou nas tags anteriores.
+- **Conferências de 2026-12-16 (v1.1.0):** `go vet` ok; build Linux e Windows ok (`PE32+ x86-64`); `node --check` ok; IDs do JS todos presentes; teste funcional com yt-dlp falso + vídeo de 2 s: version 1.1.0, download com cookies+ETA, corte 0,5→1,2 s = 0,700000 s (H.264 + AAC), histórico gravado/recarregado, `/api/select`, `/api/output?name=`, `/api/open-folder` (mock), `/api/cancel` (mock lento), `/api/update-ytdlp` (baixou yt-dlp 2026.12.12 e `--version` ok), erros de link/confirmação/duração recusados; `scripts/guarda_docs.py` ok. O `.exe` Windows não foi executado na VPS (sem Wine).
+- **Limite conhecido:** baixar do YouTube de dentro da VPS falha com bloqueio de IP (*Sign in to confirm you're not a bot*); `IMPOSSIVEL.md`. O pacote leva `deno.exe` (runtime JS) e cookies opcionais do navegador (Chrome/Edge/Firefox).
+- **Pendências:** o dono testar no Windows a v1.1.0 (timeline, prévia, histórico, tema e botão Atualizar yt-dlp); se o YouTube pedir login, usar os cookies do navegador.
 - **Decisões em aberto:** nenhuma.
 
 ## 8. Referência
@@ -126,8 +130,8 @@ Não se aplica. O projeto é local; a conversa com o dono é pela sessão.
 **Técnico:**
 - Página única embutida em `web/index.html` (HTML/CSS/JS sem dependências), servida em `127.0.0.1` por um executável Go.
 - O executável localiza `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe` e `ffprobe.exe` na própria pasta e os coloca no PATH; em Linux (teste) aceita os mesmos nomes sem `.exe`.
-- `main.go` cuida de: validação do link, download com progresso, `ffprobe` da duração, corte com progresso, estado/API e abertura do navegador.
-- Pasta de trabalho no PC: `%USERPROFILE%\Videos\VixyaCortes\{downloads,cortes}`.
+- `main.go` cuida de: validação do link, download com progresso/ETA/velocidade, `ffprobe` da duração, corte com progresso, cancelamento, histórico, abrir pasta, atualizar yt-dlp, estado/API e abertura do navegador.
+- Pasta de trabalho no PC: `%USERPROFILE%\Videos\VixyaCortes\{downloads,cortes}` mais `history.json` e `ultimo_download.txt`.
 - O `LEIA-ME.txt` acompanha o `.zip`; o `README.md` do repositório tem o mesmo conteúdo para leitura no GitHub.
 
 **Estrutura (conferida em 2026-12-16):**
