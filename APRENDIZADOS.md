@@ -4,8 +4,9 @@ Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo
 
 ## 2026-12-16 — v1.0.2 (selo da tela e appVersion mostravam 1.0.0)
 - **Causa:** ao preparar a v1.0.1, o `appVersion` do `main.go` e o selo estático `v1.0.0` do `web/index.html` não foram subidos; o guarda de docs (`scripts/guarda_docs.py`) acusou a divergência entre §7/ATUALIZACOES (1.0.1) e `main.go` (1.0.0).
-- **Feito:** `appVersion = "1.0.2"`; `State.Version` exposto em `/api/state` e o selo da página passa a ser preenchido pelo servidor (acaba o número fixo no HTML); `ATUALIZACOES.md`, §7 e diário atualizados; release `v1.0.2` publicado com o asset `VixyaCortes-Windows.zip`.
-- **Validação:** `scripts/guarda_docs.py` → "ok"; build Linux/Windows; `scripts/conferir_release.sh v1.0.2` → "ok"; link fixo HTTP 200. O selo agora vem do servidor e acompanha `appVersion`.
+- **Feito:** `appVersion = "1.0.2"`; `State.Version` exposto em `/api/state` e o selo da página passa a ser preenchido pelo servidor (acaba o número fixo no HTML); `ATUALIZACOES.md`, §7 e diário atualizados; release `v1.0.2` publicado; o workflow `Build Windows` rodou na tag e substituiu o asset `VixyaCortes-Windows.zip` (150.025.821 bytes, ~143 MiB).
+- **Validação:** `scripts/guarda_docs.py` → "ok"; build Linux/Windows; `scripts/conferir_release.sh v1.0.2` → "ok" (depois da propagação; o link serviu 404/tamanho antigo por alguns segundos); link fixo HTTP 200. O selo agora vem do servidor e acompanha `appVersion`.
+- **Armadilha do workflow:** `gh release create` de uma tag nova empurra a tag e dispara o workflow, que reconstrói e substitui o asset alguns segundos depois; o `gh run watch` termina antes de o CDN trocar o arquivo. Sempre repetir `conferir_release.sh` até bater o tamanho do asset antes de entregar.
 
 ## 2026-12-16 — padronização pela Bíblia dos projetos (sem versão nova)
 - **Causa:** o projeto nasceu no mesmo dia e só tinha código/README; faltavam entrada única, regras, diário, protocolo da VPS, skills e guarda de docs.
@@ -22,7 +23,7 @@ Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo
   - campo opcional **"Se o YouTube pedir login: usar cookies do navegador"** (Chrome/Edge/Firefox → `--cookies-from-browser`);
   - README, LEIA-ME e workflow atualizados para incluir o Deno;
   - asset do release renomeado para o nome fixo; release `v1.0.1` (Latest) com `VixyaCortes-Windows.zip` (150.025.993 bytes, ~143 MiB).
-- **Validação:** build Linux + Windows ok (`PE32+ x86-64`); `go vet` ok; fluxo com yt-dlp falso e vídeo de 2 s: corte 0,5→1,2 s = **0,700000 s** (H.264 + AAC); erros de link/confirmação/fim além da duração recusados; `/api/output` HTTP 200; JS sem erro no `node --check`; `testzip` sem erro; link fixo HTTP 200. O `.exe` Windows não foi executado na VPS (sem Wine) e o workflow de tag não foi rodado.
+- **Validação:** build Linux + Windows ok (`PE32+ x86-64`); `go vet` ok; fluxo com yt-dlp falso e vídeo de 2 s: corte 0,5→1,2 s = **0,700000 s** (H.264 + AAC); erros de link/confirmação/fim além da duração recusados; `/api/output` HTTP 200; JS sem erro no `node --check`; `testzip` sem erro; link fixo HTTP 200. O `.exe` Windows não foi executado na VPS (sem Wine); o workflow de tag rodou e passou (45 s) e substituiu o asset.
 - **Pendência:** o dono testar no Windows; se o YouTube pedir login, usar cookies do navegador.
 
 ## 2026-12-16 — v1.0.0 (primeira versão Windows, separada do Vixya de celular)
