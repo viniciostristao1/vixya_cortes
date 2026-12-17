@@ -21,15 +21,25 @@ ONDE FICA O ARQUIVO
 OBSERVACOES
 - Tudo roda no seu PC (download e corte). A VPS nao e usada.
 - Resolucao maxima: 1080p. Video unico, sem playlist.
+- Na linha do tempo aparecem miniaturas e capitulos do YouTube (quando existem);
+  arraste os marcadores ou use setas/Shift. Espaco=play/pause, I=inicio, O=fim.
+- "Adicionar trecho a fila" junta varios trechos e "Cortar todos" gera todos de uma vez.
+- Nome do arquivo, pasta de saida, formato (MP4/MP3) e resolucao (original/1080/720/480)
+  ficam nas opcoes abaixo da linha do tempo.
+- "Escolher um video do PC" usa um arquivo local sem baixar do YouTube.
+- "Recentes" guarda ate 50 itens e tem busca; "Cortar outro trecho" reaproveita o video.
+- No rodape: "Atualizar yt-dlp" e "Copiar log de diagnostico"; no canto: tema e idioma (PT/EN).
+- Para iniciar minimizado, use VixyaCortes-minimizado.bat.
 - Use apenas conteudo proprio, autorizado ou com licenca que permita.
 - Feche a janela preta do VixyaCortes para encerrar o programa.
 
 Arquivos do pacote:
-- VixyaCortes.exe  (programa)
-- yt-dlp.exe        (baixa o video)
-- deno.exe          (runtime JS usado pelo yt-dlp no YouTube)
-- ffmpeg.exe        (corta o video)
-- ffprobe.exe       (le a duracao)
+- VixyaCortes.exe             (programa)
+- VixyaCortes-minimizado.bat  (inicia o programa com a janela minimizada)
+- yt-dlp.exe                  (baixa o video)
+- deno.exe                    (runtime JS usado pelo yt-dlp no YouTube)
+- ffmpeg.exe                  (corta o video)
+- ffprobe.exe                 (le a duracao)
 
 SE O YOUTUBE PEDIR LOGIN
 No campo "Se o YouTube pedir login", escolha seu navegador (Chrome, Edge ou Firefox)

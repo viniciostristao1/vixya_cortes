@@ -8,9 +8,9 @@ Aplicativo local para **baixar um vídeo do YouTube no seu PC e cortar um trecho
 
 1. Baixe o pacote: [**VixyaCortes-Windows.zip**](https://github.com/viniciostristao1/vixya_cortes/releases/latest/download/VixyaCortes-Windows.zip)
 2. Extraia a pasta (clique direito → Extrair tudo) em qualquer lugar, ex.: `C:\VixyaCortes`.
-3. Abra **`VixyaCortes.exe`**. O navegador abre sozinho em `http://127.0.0.1:...`.
+3. Abra **`VixyaCortes.exe`** (ou `VixyaCortes-minimizado.bat` para iniciar com a janela minimizada). O navegador abre sozinho em `http://127.0.0.1:...`.
 
-O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no YouTube), `ffmpeg.exe`, `ffprobe.exe` e `LEIA-ME.txt` — não precisa instalar nada.
+O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no YouTube), `ffmpeg.exe`, `ffprobe.exe`, `VixyaCortes-minimizado.bat` e `LEIA-ME.txt` — não precisa instalar nada.
 
 ## Como usar
 
@@ -21,7 +21,8 @@ O `.zip` já leva junto `yt-dlp.exe`, `deno.exe` (runtime JS que o yt-dlp usa no
    - `C:\Users\<seu-usuario>\Videos\VixyaCortes\cortes\...mp4`
    - e também dá para baixar pelo próprio navegador, abrir a pasta ou copiar o caminho.
 5. O progresso mostra porcentagem, tempo restante e velocidade; **Cancelar tarefa** interrompe download ou corte. A seção **Recentes** guarda os últimos downloads e cortes: "Cortar outro trecho" reaproveita o vídeo baixado e cortes antigos podem ser baixados de novo.
-6. O botão no canto alterna **tema claro/escuro**; o rodapé tem **Atualizar yt-dlp** para quando o YouTube mudar.
+6. **Fila e extras:** "Adicionar trecho à fila" junta vários trechos e **Cortar todos** gera todos de uma vez. A linha do tempo mostra **miniaturas** e **capítulos** do YouTube quando existem. Dá para escolher **nome e pasta de saída**, formato **MP4/MP3** e resolução (Original/1080p/720p/480p), abrir um **vídeo do PC** sem baixar, e o resultado toca na própria tela com duração, resolução e tamanho.
+7. **Atalhos:** Espaço (play/pause), I (início), O (fim), ←/→ (0,1 s; Shift = 1 s). O botão no canto alterna **tema claro/escuro** e o seletor PT/EN muda o idioma; o rodapé tem **Atualizar yt-dlp** e **Copiar log de diagnóstico**.
 
 Os vídeos baixados ficam em `C:\Users\<seu-usuario>\Videos\VixyaCortes\downloads`.
 
@@ -51,5 +52,5 @@ Os vídeos baixados ficam em `C:\Users\<seu-usuario>\Videos\VixyaCortes\download
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o VixyaCortes.exe .
 ```
 
-O pacote de release junta o executável com `yt-dlp.exe` e `deno.exe` (releases oficiais) e `ffmpeg.exe`/`ffprobe.exe` (build essentials do gyan.dev).
+O pacote de release junta o executável com `yt-dlp.exe` e `deno.exe` (releases oficiais), `ffmpeg.exe`/`ffprobe.exe` (build essentials do gyan.dev), `VixyaCortes-minimizado.bat` e `LEIA-ME.txt`. O ícone e a versão do `.exe` vêm de `rsrc_windows_amd64.syso`, gerado por `scripts/gerar_syso.sh` (requer `go-winres`; o workflow faz isso com a versão do `main.go`).
 Licenças: yt-dlp (Unlicense), Deno (MIT), FFmpeg (GPL; binário do build gyan.dev).

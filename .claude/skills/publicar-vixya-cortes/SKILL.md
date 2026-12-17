@@ -21,7 +21,8 @@ Fonte da verdade: `AGENTS.md` §4 e §5, `PROTOCOLO_VPS.md`, `scripts/conferir_r
 ## 2. Verificar antes do push
 1. `free -h` (pelo menos ~1,5 GB livres); um comando pesado por vez; nada de sub-agentes; tudo em `/tmp/opencode` e apagar no fim (`PROTOCOLO_VPS.md`).
 2. Rodar a skill `testar-vixya-cortes` (estático, `go vet`, build Linux, fluxo com yt-dlp falso, `node --check`).
-3. Se mexeu no workflow (`.github/workflows/build-windows.yml`), revisar YAML e lembrar que ele baixa yt-dlp, Deno e FFmpeg, compila o `.exe` e substitui o asset com o nome fixo.
+3. Se mexeu no workflow (`.github/workflows/build-windows.yml`), revisar YAML e lembrar que ele instala `go-winres`, roda `scripts/gerar_syso.sh` (ícone/versão a partir do `appVersion`), baixa yt-dlp, Deno e FFmpeg, compila o `.exe`, empacota o `VixyaCortes-minimizado.bat` e substitui o asset com o nome fixo.
+   - `rsrc_windows_amd64.syso` fica versionado; se mudou o `appVersion`, rode `scripts/gerar_syso.sh` localmente também (com `go-winres` no PATH) para o fallback manual sair com a versão certa.
 
 ## 3. Commit, push, tag e workflow (caminho principal, testado em 2026-12-16)
 1. `git add` com os caminhos do diff (não usar `-A`; repo público) e commit (ex.: `release: vX.Y.Z — resumo`); `git push origin main`.
@@ -31,7 +32,7 @@ Fonte da verdade: `AGENTS.md` §4 e §5, `PROTOCOLO_VPS.md`, `scripts/conferir_r
 
 ### Fallback: build manual (se o workflow falhar ou não estiver disponível)
 1. Toolchain Go 1.23 em `/tmp/opencode/vc/go`; `GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o /tmp/opencode/vc/VixyaCortes.exe .`.
-2. Montar `/tmp/opencode/vc/pkg` com `VixyaCortes.exe`, `LEIA-ME.txt`, `yt-dlp.exe`, `deno.exe` (Windows), `ffmpeg.exe`, `ffprobe.exe` (fontes oficiais; pode extrair os 4 últimos da release anterior); zipar com Python e conferir `testzip`.
+2. Montar `/tmp/opencode/vc/pkg` com `VixyaCortes.exe`, `VixyaCortes-minimizado.bat`, `LEIA-ME.txt`, `yt-dlp.exe`, `deno.exe` (Windows), `ffmpeg.exe`, `ffprobe.exe` (fontes oficiais; pode extrair os 4 últimos da release anterior); zipar com Python e conferir `testzip`.
 3. `gh release upload vX.Y.Z /tmp/opencode/vc/VixyaCortes-Windows.zip --repo viniciostristao1/vixya_cortes --clobber` e rodar `scripts/conferir_release.sh vX.Y.Z`. O nome do asset é sempre `VixyaCortes-Windows.zip`; nome versionado dá 404 no link fixo.
 
 ## 4. Limpeza e entrega

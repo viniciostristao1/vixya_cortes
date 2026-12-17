@@ -2,6 +2,21 @@
 
 Mudanças visíveis para o usuário. Topo = mais recente.
 
+## v1.2.0 (2026-12-17)
+- **Fila de cortes:** marque vários trechos do mesmo vídeo ("Adicionar trecho à fila") e use **Cortar todos** de uma vez.
+- **Miniaturas na linha do tempo:** o FFmpeg local gera quadros do vídeo para você achar o trecho visualmente.
+- **Capítulos do YouTube:** quando o vídeo tem capítulos, eles aparecem como marcas na linha e botões clicáveis para pular até o capítulo.
+- **Nome e pasta de saída:** campo para o nome do arquivo, pasta editável com **Escolher** (seletor do Windows) e "Abrir pasta" abre a pasta certa.
+- **Formatos e resoluções:** MP4 (vídeo) ou **MP3 (só áudio)**; resolução Original, 1080p, 720p ou 480p (sem aumentar um vídeo menor).
+- **Vídeo do PC:** botão para abrir um vídeo local sem baixar do YouTube.
+- **Recentes maiores:** até 50 itens, com busca por nome; vídeos locais também entram.
+- **Prévia do resultado:** o MP4/MP3 do corte toca na própria tela e mostra duração, resolução e tamanho.
+- **Atalhos de teclado:** Espaço (play/pause), I (início), O (fim), ←/→ (0,1 s; Shift = 1 s).
+- **Log de diagnóstico:** botão "Copiar log de diagnóstico" para enviar em caso de erro.
+- **Idioma:** seletor PT/EN no topo.
+- **Windows:** ícone e propriedades (versão) no `.exe`; `VixyaCortes-minimizado.bat` inicia com a janela minimizada.
+- **Disco:** avisa se faltar espaço livre antes de baixar/cortar.
+
 ## v1.1.0 (2026-12-16)
 - **Linha do tempo visual:** arraste os marcadores de início e fim (ou use o teclado), veja o trecho destacado e a duração na hora; clique na linha para mover o vídeo.
 - **Prévia do trecho:** botão "Ver/ouvir trecho" toca só o intervalo escolhido antes de cortar.

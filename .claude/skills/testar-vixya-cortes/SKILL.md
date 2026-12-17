@@ -41,6 +41,15 @@ Fonte da verdade: `AGENTS.md` §3, `PROTOCOLO_VPS.md`, `IMPOSSIVEL.md`. O `.exe`
    - IDs: conferir por script que todo `$("id")` do JS existe em algum `id="..."` do HTML.
 6. Teste do caminho real de erro (opcional, pesado só em rede): usar o `yt-dlp` real com o link de teste curto; na VPS deve responder erro de bot check e o programa tem de mostrar `error` amigável, sem travar.
 
+## 2b. Testes da v1.2.0 (capítulos, miniaturas, fila, formatos, atalhos, idioma)
+- **Vídeo de teste 960×540 (2 s)** para permitir testar a redução para 480p; o `yt-dlp` falso grava também `sample.info.json` com `{"chapters":[{"start_time":0.0,"end_time":1.0,"title":"Intro"},{"start_time":1.0,"end_time":2.0,"title":"Acessorio A"}]}` (use `/bin/cat` absoluto ou `printf`). Depois do download: `state.chapters` tem 2 itens, o `history[0].chapters` também, e `sample.info.json` some.
+- **Miniaturas:** `GET /api/thumbs` devolve `count` (esperado 12 para 2 s) e `GET /api/thumb?i=1` responde 200 com JPEG.
+- **MP3 + pasta/nome:** `POST /api/cut` com `items:[{start:0.5,end:1.2}]`, `folder` absoluto criado ou a criar, `filename:"meu corte"`, `format:"mp3"`, `height:0` → arquivo `.../meu corte.mp3`; `ffprobe` só áudio mp3, duração ~0,73 s (padding do encoder; tolerância ~0,06), `output_width == 0`, `output_size > 0`, `/api/output?name=...` e `/api/output?inline=1` 200.
+- **Fila + 480p:** `items:[{0.2,0.7},{1.0,1.5}]`, `filename:"lote"`, `format:"mp4"`, `height:480` → `lote_1.mp4` e `lote_2.mp4` na pasta padrão, ambos 854×480 e 0,5 s; status "Cortes prontos!", `history[0]`/`[1]` com os dois, `output_name` = último; `end` além da duração e `folder` relativo → 400.
+- **Histórico/vídeo local/seletores:** `POST /api/select {"name":"sample.mp4"}` restaura `has_input` e os 2 capítulos; criar um `zenity` falso na pasta de teste (se `--directory` → pasta, senão → caminho do `sample.mp4`) e conferir `/api/pick-folder` e `/api/pick-video` (status "Vídeo do PC…", `history[0].kind == "local"`).
+- **Log/cancelar:** `GET /api/log` contém "download ok" e "corte ok"; `POST /api/download` com `https://youtu.be/slow` (mock com `exec /bin/sleep`) mostra `eta`/`speed`, e `/api/cancel` leva a "Cancelado pelo usuário.".
+- **Estático:** `go vet`/build Linux e Windows (o `.syso` precisa estar no repo; `go-winres extract` ou `file` confirmam PE32+); `node --check` no `<script>`; todo `$("id")` existe em `id="..."`; `scripts/guarda_docs.py` ok. O teste da interface (clique/arrastar/idioma) fica para o Windows.
+
 ## 3. Limpeza e relatório
 - Matar o servidor de teste por PID, apagar `/tmp/opencode/vtest` inteiro; conferir que não sobrou `vixyacortes` nem `yt-dlp` rodando e a memória (`free -h`).
 - Relatar em poucas linhas: estático/build (ok ou não), resultados do corte (duração exata), histórico/cancelar/atalhos, erros encontrados e o que não deu para conferir (interface no Windows real/YouTube real na VPS).

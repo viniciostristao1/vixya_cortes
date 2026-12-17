@@ -2,6 +2,17 @@
 
 Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo; a regra curta de um erro que custou caro vai para o `AGENTS.md` §2 ("Armadilhas que valem hoje").
 
+## 2026-12-17 — v1.2.0 (fila, miniaturas, capítulos, formatos, vídeo local, log, idioma, ícone)
+- **Causa:** pedido do dono para implementar todas as melhorias propostas (alto, médio, baixo): fila de cortes, miniaturas/capítulos na timeline, nome/pasta de saída, formatos/resoluções, vídeo local, log, histórico maior com busca, atalhos, prévia do resultado, checagem de disco, inglês, ícone/versão do `.exe` e iniciar minimizado.
+- **Feito:**
+  - `/api/cut` passou a aceitar `items` (fila), `folder`, `filename`, `format` (mp4/mp3) e `height` (0/1080/720/480); cortes em lote dão progresso geral; nome inválido é saneado e arquivo repetido ganha ` (2)`; pasta precisa ser absoluta e é criada; `history.json` guarda `path` e capítulos e vai até 50 itens;
+  - capítulos vêm do `--write-info-json` do yt-dlp (lido e apagado), `/api/thumbs` gera 12 quadros com FFmpeg local (`thumbs/`), `/api/pick-folder` e `/api/pick-video` usam diálogos nativos (PowerShell no Windows; `zenity` em Linux), `/api/log` devolve o log, `/api/output?inline=1` serve para prévia;
+  - disco: `freeDiskBytes` por SO (`disk_unix.go`/`disk_windows.go`), mínimos de 300 MB para baixar e 100 MB para cortar;
+  - Windows: `assets/icon.ico` + `rsrc_windows_amd64.syso` gerado com `go-winres` via `scripts/gerar_syso.sh` (versão/ícone do `.exe`), `minimize_windows.go` (`--minimized`), `dialogs_windows.go`, `VixyaCortes-minimizado.bat`; workflow regenera o `.syso` com a versão do `main.go` e empacota o `.bat`;
+  - página: fila, miniaturas/capítulos, opções de saída, prévia do resultado, busca de recentes, atalhos, botão de log, seletor PT/EN (dicionário no JS), `#outInfo`.
+- **Validação (teste funcional na VPS com yt-dlp falso + vídeo de 2 s 960×540 e `zenity`/`xdg-open` falsos):** `go vet` e builds Linux/Windows ok (PE32+ com recurso de ícone/versão extraído por `go-winres extract`); `node --check` e IDs do JS ok; download com capítulos (2), `info.json` apagado, 12 miniaturas, MP3 (0,731 s por padding do encoder) em pasta/nome custom, fila de 2 cortes MP4 480p (854×480, 0,5 s cada), recusa de fim além da duração e pasta relativa, `select` restaura capítulos, `pick-folder`/`pick-video`, `open-folder`, log com `download ok`/`corte ok`, ETA/velocidade e cancelamento; `scripts/guarda_docs.py` ok.
+- **Pendência:** dono testar no Windows (interface/atalhos/idioma, diálogos nativos e `.exe` com ícone); release v1.2.0 pelo workflow da tag.
+
 ## 2026-12-16 — v1.1.0 (design: timeline, prévia, histórico, cancelar e acessibilidade)
 - **Causa:** pedido do dono depois da revisão de design: aplicar todos os itens de impacto alto, médio e visual/acessibilidade na página do Vixya Cortes.
 - **Feito:**

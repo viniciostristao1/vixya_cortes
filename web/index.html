@@ -118,13 +118,16 @@
     position: relative; height: 46px; background: var(--card2); border: 1px solid var(--border);
     border-radius: 10px; cursor: pointer; touch-action: none; user-select: none;
   }
-  .tl-track { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--border); border-radius: 2px; }
-  .tl-selection { position: absolute; top: 8px; bottom: 8px; background: rgba(53,194,161,.26); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); pointer-events: none; border-radius: 4px; }
-  .tl-playhead { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; background: var(--playhead); opacity: .8; pointer-events: none; }
+  .tl-thumbs { position: absolute; inset: 0; display: flex; overflow: hidden; border-radius: 9px; pointer-events: none; z-index: 0; opacity: .55; }
+  .tl-thumbs img { flex: 1 1 0; min-width: 0; height: 100%; object-fit: cover; display: block; }
+  .tl-track { position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--border); border-radius: 2px; z-index: 1; }
+  .tl-selection { position: absolute; top: 8px; bottom: 8px; background: rgba(53,194,161,.26); border-left: 2px solid var(--accent); border-right: 2px solid var(--accent); pointer-events: none; border-radius: 4px; z-index: 2; }
+  .tl-playhead { position: absolute; top: 4px; bottom: 4px; width: 2px; margin-left: -1px; background: var(--playhead); opacity: .8; pointer-events: none; z-index: 3; }
+  .tl-chapter { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #ffd166; opacity: .85; pointer-events: none; z-index: 2; }
   .tl-handle {
     position: absolute; top: 50%; width: 18px; height: 30px; margin-left: -9px; margin-top: -15px;
     background: var(--accent); border: 2px solid #05231c; border-radius: 6px; cursor: ew-resize;
-    touch-action: none; z-index: 2; box-shadow: 0 2px 6px rgba(0,0,0,.35);
+    touch-action: none; z-index: 4; box-shadow: 0 2px 6px rgba(0,0,0,.35);
   }
   .tl-handle::after { content: ""; position: absolute; left: 50%; top: 6px; bottom: 6px; width: 2px; margin-left: -1px; background: rgba(5,35,28,.55); border-radius: 1px; }
   body.light .tl-handle { border-color: #ffffff; }
@@ -135,8 +138,24 @@
   .tinputs label { margin-bottom: 3px; font-size: 10px; text-transform: uppercase; letter-spacing: .4px; }
   .tinputs input { padding: 10px 8px; text-align: center; font-variant-numeric: tabular-nums; font-size: 15px; }
   .timebox .cur { margin-top: 8px; }
+  .chapter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .chapter-chip {
+    font-size: 11px; padding: 5px 9px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--card2); color: var(--text); cursor: pointer; font-weight: 600;
+  }
+  .chapter-chip:hover { border-color: var(--accent); }
+  .opts { display: grid; grid-template-columns: 1.2fr 1.7fr .85fr .95fr; gap: 10px; margin-top: 14px; }
+  .queue { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: rgba(127,127,127,.04); }
+  .queue-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .queue-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 0; border-top: 1px solid var(--border); font-size: 13px; }
+  .queue-item:first-child { border-top: 0; }
   .result { background: rgba(53,194,161,.08); border-color: rgba(53,194,161,.45); }
   .path { background: var(--card2); border: 1px dashed var(--border); border-radius: 10px; padding: 10px; font-size: 12px; color: var(--text); word-break: break-all; margin: 10px 0; }
+  .summary { font-size: 13px; color: var(--muted); margin: 4px 0 10px; }
+  #outVideo { max-height: 300px; margin: 8px 0; }
+  #historyList { max-height: 360px; overflow: auto; padding-right: 4px; }
+  .hist-search { margin-bottom: 10px; }
+  #langSel { background: var(--card2); color: var(--text); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; font-size: 12px; width: auto; }
   .hist-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 0; border-top: 1px solid var(--border); }
   .hist-item:first-child { border-top: 0; }
   .hist-main { min-width: 0; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -154,8 +173,12 @@
   body.busy #btnDownload, body.busy #btnCut, body.busy #btnPreview, body.busy #btnPaste,
   body.busy .timeline, body.busy .hist-act button { pointer-events: none; opacity: .55; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+  @media (max-width: 760px) {
+    .opts { grid-template-columns: 1fr 1fr; }
+  }
   @media (max-width: 660px) {
     .timegrid { grid-template-columns: 1fr; }
+    .opts { grid-template-columns: 1fr; }
     .hist-item { flex-direction: column; align-items: stretch; }
     .hist-name { max-width: 100%; white-space: normal; }
     .hist-act { align-self: flex-start; }
@@ -175,11 +198,15 @@
         </svg>
       </div>
       <div>
-        <h1>Vixya Cortes <span class="badge" id="ver">v1.1.0</span></h1>
+        <h1>Vixya Cortes <span class="badge" id="ver">v1.2.0</span></h1>
         <div class="sub">Baixe vídeo do YouTube e corte no seu PC. Nada é enviado para a VPS.</div>
       </div>
     </div>
     <div class="top-actions">
+      <select id="langSel" aria-label="Idioma / Language">
+        <option value="pt">PT</option>
+        <option value="en">EN</option>
+      </select>
       <button id="btnTheme" class="ghost small" type="button" aria-label="Alternar tema claro e escuro">Tema claro</button>
       <button id="btnCancel" class="ghost small danger hidden" type="button">Cancelar tarefa</button>
     </div>
@@ -195,6 +222,10 @@
       <button id="btnPaste" class="ghost small" type="button">Colar</button>
     </div>
     <div class="hint">O vídeo é baixado direto no seu computador; a VPS não participa.</div>
+    <div style="margin-top:10px">
+      <button id="btnPickVideo" class="ghost small" type="button">Escolher um vídeo do PC</button>
+      <span class="hint" style="display:inline-block;margin-left:6px">Dispensa o link: abre um arquivo que já está no computador.</span>
+    </div>
     <div class="check">
       <input id="confirm" type="checkbox">
       <label for="confirm" style="margin:0;color:var(--muted);font-size:13px;cursor:pointer">Confirmo que tenho direito de usar este vídeo (conteúdo próprio, autorizado ou com licença).</label>
@@ -229,13 +260,16 @@
         <span id="tlEndLbl">00:00.0</span>
       </div>
       <div class="timeline" id="timeline" aria-label="Linha do tempo do corte">
+        <div class="tl-thumbs" id="tlThumbs" aria-hidden="true"></div>
+        <div id="chapterMarks"></div>
         <div class="tl-track"></div>
         <div class="tl-selection" id="tlSel"></div>
         <div class="tl-playhead" id="tlPlay" style="left:0%"></div>
         <div class="tl-handle" id="hStart" role="slider" aria-label="Início do corte" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0"></div>
         <div class="tl-handle" id="hEnd" role="slider" aria-label="Fim do corte" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0"></div>
       </div>
-      <div class="hint">Arraste os marcadores ou clique na linha para mover o vídeo; use o teclado (setas, Shift para 1 s).</div>
+      <div class="chapter-row hidden" id="chapterRow"></div>
+      <div class="hint">Arraste os marcadores ou clique na linha para mover o vídeo; use o teclado (setas, Shift para 1 s). Atalhos: Espaço (play/pause), I (início), O (fim), ←/→ (0,1 s).</div>
     </div>
 
     <div class="timegrid">
@@ -261,8 +295,48 @@
 
     <div class="hint" id="timeHint" aria-live="polite"></div>
 
+    <div class="opts">
+      <div>
+        <label for="outName">Nome do arquivo (opcional)</label>
+        <input id="outName" type="text" placeholder="automático" autocomplete="off">
+      </div>
+      <div>
+        <label for="outDir">Pasta de saída</label>
+        <div class="urlrow">
+          <input id="outDir" type="text" autocomplete="off" spellcheck="false">
+          <button id="btnPickFolder" class="ghost small" type="button">Escolher</button>
+        </div>
+      </div>
+      <div>
+        <label for="outFormat">Formato</label>
+        <select id="outFormat">
+          <option value="mp4">MP4 (vídeo)</option>
+          <option value="mp3">MP3 (só áudio)</option>
+        </select>
+      </div>
+      <div id="resWrap">
+        <label for="outHeight">Resolução</label>
+        <select id="outHeight">
+          <option value="0">Original (até 1080p)</option>
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="480">480p</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="queue hidden" id="queueBox">
+      <div class="queue-head">
+        <div><b>Fila de cortes</b> <span class="hint" id="queueCount" style="margin:0"></span></div>
+        <button id="btnClearQueue" class="ghost small" type="button">Limpar fila</button>
+      </div>
+      <div id="queueList"></div>
+      <div style="margin-top:8px"><button id="btnCutQueue" type="button">Cortar todos</button></div>
+    </div>
+
     <div style="margin-top:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
       <button id="btnCut" type="button">Cortar e salvar MP4</button>
+      <button id="btnAddQueue" class="ghost" type="button">Adicionar trecho à fila</button>
       <button id="btnPreview" class="ghost" type="button">Ver/ouvir trecho</button>
       <span class="status" id="cutStatus" aria-live="polite" style="margin:0"></span>
     </div>
@@ -275,6 +349,8 @@
     <div class="step"><div class="num">✓</div><h2>Corte pronto</h2></div>
     <div class="meta">O arquivo foi salvo no seu computador:</div>
     <div class="path" id="outPath"></div>
+    <div class="summary" id="outInfo"></div>
+    <video id="outVideo" controls preload="metadata"></video>
     <div class="row">
       <a id="btnSave" href="/api/output" download><button type="button">Baixar MP4</button></a>
       <button id="btnOpenFolder" class="ghost" type="button">Abrir pasta</button>
@@ -285,6 +361,7 @@
 
   <section class="card hidden" id="historyCard">
     <div class="step"><div class="num">↺</div><h2>Recentes</h2></div>
+    <div class="hist-search"><input id="histSearch" type="text" placeholder="Filtrar recentes pelo nome..." autocomplete="off" aria-label="Filtrar recentes"></div>
     <div id="historyList"></div>
   </section>
 
@@ -293,6 +370,7 @@
     O download e o corte rodam no seu PC. A VPS não é usada. · Versão <span id="footVer">…</span>
     <div class="row">
       <button id="btnUpdateYtdlp" class="ghost small" type="button">Atualizar yt-dlp</button>
+      <button id="btnCopyLog" class="ghost small" type="button">Copiar log de diagnóstico</button>
       <span class="hint" id="updateStatus" style="margin:0" aria-live="polite"></span>
     </div>
   </div>
@@ -303,18 +381,148 @@
   const $ = (id) => document.getElementById(id);
   const state = {
     server: null, lastInput: null, lastOutput: null, duration: 0,
-    outputPath: "", historyKey: "", previewing: false
+    outputPath: "", historyKey: "", previewing: false, chaptersKey: "",
+    queue: [], batchPending: false, histFilter: "", outDirSet: false
   };
+  const i18n = { lang: "pt", nodes: [], attrs: [] };
+  const I18N = {
+    en: {
+      "Baixe vídeo do YouTube e corte no seu PC. Nada é enviado para a VPS.": "Download a YouTube video and cut it on your PC. Nothing is sent to the VPS.",
+      "Tema claro": "Light theme", "Tema escuro": "Dark theme",
+      "Cancelar tarefa": "Cancel task",
+      "Baixar vídeo do YouTube": "Download YouTube video",
+      "Link do vídeo (youtube.com, youtu.be ou youtube.com/shorts)": "Video link (youtube.com, youtu.be or youtube.com/shorts)",
+      "Colar": "Paste",
+      "O vídeo é baixado direto no seu computador; a VPS não participa.": "The video is downloaded directly to your computer; the VPS is not involved.",
+      "Escolher um vídeo do PC": "Choose a video from PC",
+      "Dispensa o link: abre um arquivo que já está no computador.": "No link needed: opens a file already on your computer.",
+      "Confirmo que tenho direito de usar este vídeo (conteúdo próprio, autorizado ou com licença).": "I confirm I have the right to use this video (own, authorized or licensed content).",
+      "Avançado — se o YouTube pedir login": "Advanced — if YouTube asks for login",
+      "Usar cookies do navegador (opcional)": "Use browser cookies (optional)",
+      "Não usar": "Don't use",
+      "Escolha o navegador em que você está logado no YouTube se aparecer \"confirme que você não é um robô\".": "Choose the browser where you are logged in to YouTube if it asks to confirm you are not a robot.",
+      "Baixar vídeo": "Download video",
+      "Cortar um trecho": "Cut a segment",
+      "Duração do corte: —": "Cut duration: —",
+      "Arraste os marcadores ou clique na linha para mover o vídeo; use o teclado (setas, Shift para 1 s). Atalhos: Espaço (play/pause), I (início), O (fim), ←/→ (0,1 s).": "Drag the handles or click the bar to move the video; keyboard: arrows (Shift = 1 s). Shortcuts: Space (play/pause), I (start), O (end), ←/→ (0.1 s).",
+      "Início do corte": "Cut start", "Fim do corte": "Cut end",
+      "Min": "Min", "Seg": "Sec", "Déc": "Tenths",
+      "Usar posição do vídeo": "Use video position",
+      "Nome do arquivo (opcional)": "File name (optional)",
+      "automático": "automatic",
+      "Pasta de saída": "Output folder", "Escolher": "Choose",
+      "Formato": "Format", "MP4 (vídeo)": "MP4 (video)", "MP3 (só áudio)": "MP3 (audio only)",
+      "Resolução": "Resolution", "Original (até 1080p)": "Original (up to 1080p)",
+      "Fila de cortes": "Cut queue", "Limpar fila": "Clear queue", "Cortar todos": "Cut all",
+      "Cortar e salvar MP4": "Cut and save MP4",
+      "Adicionar trecho à fila": "Add segment to queue",
+      "Ver/ouvir trecho": "Preview segment", "Parar prévia": "Stop preview",
+      "Corte pronto": "Cut ready",
+      "O arquivo foi salvo no seu computador:": "The file was saved on your computer:",
+      "Baixar MP4": "Download MP4", "Abrir pasta": "Open folder", "Copiar caminho": "Copy path",
+      "Recentes": "Recent", "Filtrar recentes pelo nome...": "Filter recents by name...",
+      "Corte por reencodagem local (exato em 0,1 s) · vídeo único, sem playlist · até 1080p": "Local re-encode cut (exact to 0.1 s) · single video, no playlist · up to 1080p",
+      "O download e o corte rodam no seu PC. A VPS não é usada. · Versão": "Download and cut run on your PC. The VPS is not used. · Version",
+      "Atualizar yt-dlp": "Update yt-dlp",
+      "Copiar log de diagnóstico": "Copy diagnostic log",
+      "Alternar tema claro e escuro": "Toggle light/dark theme",
+      "Progresso do download": "Download progress", "Progresso do corte": "Cut progress",
+      "Linha do tempo do corte": "Cut timeline", "Início do corte": "Cut start", "Fim do corte": "Cut end",
+      "Minutos do início": "Start minutes", "Segundos do início": "Start seconds", "Décimos do início": "Start tenths",
+      "Minutos do fim": "End minutes", "Segundos do fim": "End seconds", "Décimos do fim": "End tenths",
+      "Filtrar recentes": "Filter recents",
+      "Baixando vídeo...": "Downloading video...",
+      "Cortando o vídeo...": "Cutting video...",
+      "Cancelando...": "Cancelling...",
+      "Vídeo baixado. Defina o início e o fim do corte.": "Video downloaded. Set the cut start and end.",
+      "Vídeo selecionado do histórico. Defina o início e o fim do corte.": "Video selected from history. Set the cut start and end.",
+      "Vídeo do PC selecionado. Defina o início e o fim do corte.": "PC video selected. Set the cut start and end.",
+      "Corte pronto! O arquivo foi salvo no seu computador.": "Cut ready! The file was saved on your computer.",
+      "Não foi possível baixar.": "Could not download.", "Não foi possível cortar.": "Could not cut.",
+      "Tarefa cancelada.": "Task cancelled.", "Cancelado pelo usuário.": "Cancelled by the user.",
+      "restam ~": "about ",
+      "Arquivo": "File", "Duração": "Duration",
+      "Duração do corte": "Cut duration",
+      "Cortando...": "Cutting...", "Iniciando download...": "Starting download...",
+      "Iniciando fila...": "Starting queue...", "Atualizando yt-dlp...": "Updating yt-dlp...",
+      "Preencha minutos, segundos (0–59) e décimos (0–9).": "Fill minutes, seconds (0–59) and tenths (0–9).",
+      "O fim precisa ser maior que o início.": "The end must be greater than the start.",
+      "Cole o link do vídeo.": "Paste the video link.",
+      "Marque a confirmação de que você tem direito de usar o vídeo.": "Tick the confirmation that you have the right to use the video.",
+      "Espere a tarefa atual terminar.": "Wait for the current task to finish.",
+      "Log vazio.": "Log is empty.", "Caminho copiado!": "Path copied!",
+      "Abrindo a pasta dos cortes...": "Opening the cuts folder...",
+      "Trecho inválido.": "Invalid segment.",
+      "Capítulo": "Chapter", "Corte": "Cut", "Vídeo": "Video", "PC": "PC",
+      "Cortar outro trecho": "Cut another segment", "Baixar": "Download", "Remover": "Remove",
+      "Limpar": "Clear", "trecho": "segment", "trechos": "segments",
+      "Nenhum recente encontrado.": "No recent items found."
+    }
+  };
+  function tr(s) {
+    if (i18n.lang !== "en" || !s) return s;
+    return I18N.en[s] || s;
+  }
+  function trMsg(s) {
+    if (i18n.lang !== "en" || !s) return s;
+    if (I18N.en[s]) return I18N.en[s];
+    let m = s.match(/^Cortando (\d+) de (\d+)\.\.\.$/);
+    if (m) return "Cutting " + m[1] + " of " + m[2] + "...";
+    if (s.indexOf("Cortes prontos!") === 0) return "All cuts ready! The files were saved on your computer.";
+    m = s.match(/^O fim passa da duração do vídeo \((.*)\)\.$/);
+    if (m) return "End is past the video duration (" + m[1] + ").";
+    m = s.match(/^Pouco espaço em disco para baixar \((.*) livres; libere espaço\)\.$/);
+    if (m) return "Not enough disk space to download (" + m[1] + " free; free some space).";
+    m = s.match(/^Pouco espaço em disco para cortar \((.*) livres; libere espaço\)\.$/);
+    if (m) return "Not enough disk space to cut (" + m[1] + " free; free some space).";
+    if (s.indexOf("Falha no download:") === 0) return "Download failed:" + s.slice("Falha no download:".length);
+    if (s.indexOf("Falha no corte:") === 0) return "Cut failed:" + s.slice("Falha no corte:".length);
+    return s;
+  }
+  function captureI18n() {
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(n) {
+        if (!n.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = n.parentElement;
+        if (p && (p.tagName === "SCRIPT" || p.tagName === "STYLE" || p.id === "ver" || p.id === "footVer" || p.id === "langSel")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let n;
+    while ((n = walker.nextNode())) i18n.nodes.push({ node: n, pt: n.nodeValue });
+    document.querySelectorAll("[placeholder],[aria-label],[title]").forEach((el) => {
+      if (el.id === "langSel") return;
+      const rec = { el: el, attrs: {} };
+      ["placeholder", "aria-label", "title"].forEach((a) => { if (el.hasAttribute(a)) rec.attrs[a] = el.getAttribute(a); });
+      if (Object.keys(rec.attrs).length) i18n.attrs.push(rec);
+    });
+  }
+  function applyI18n() {
+    const en = i18n.lang === "en";
+    for (const rec of i18n.nodes) {
+      const m = rec.pt.match(/^(\s*)([\s\S]*?)(\s*)$/);
+      const key = m ? m[2] : rec.pt;
+      const out = en ? (I18N.en[key] || key) : key;
+      rec.node.nodeValue = (m ? m[1] : "") + out + (m ? m[3] : "");
+    }
+    for (const rec of i18n.attrs) {
+      for (const a in rec.attrs) {
+        const pt = rec.attrs[a];
+        rec.el.setAttribute(a, en ? (I18N.en[pt] || pt) : pt);
+      }
+    }
+    document.documentElement.lang = en ? "en" : "pt-BR";
+  }
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function setStatus(el, text, kind) {
     if (!el) return;
-    el.textContent = text || "";
+    el.textContent = trMsg(text || "");
     el.className = "status" + (kind ? " " + kind : "");
   }
   function setHint(el, text, kind) {
     if (!el) return;
-    el.textContent = text || "";
+    el.textContent = trMsg(text || "");
     el.className = "hint" + (kind ? " " + kind : "");
   }
   function fmtTime(sec) {
@@ -322,6 +530,13 @@
     const t = Math.round(sec * 10);
     const m = Math.floor(t / 600), rem = t % 600;
     return String(m).padStart(2, "0") + ":" + String(Math.floor(rem / 10)).padStart(2, "0") + "." + (rem % 10);
+  }
+  function fmtChapterTime(sec) {
+    if (!isFinite(sec) || sec < 0) sec = 0;
+    const s = Math.floor(sec);
+    const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+    if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+    return m + ":" + String(r).padStart(2, "0");
   }
   function fmtSecsShort(sec) {
     if (!isFinite(sec) || sec <= 0) return "—";
@@ -378,6 +593,7 @@
     const busy = !!(state.server && state.server.busy);
     const hasInput = !!(state.server && state.server.has_input);
     $("btnCut").disabled = busy || !!err || !hasInput;
+    $("btnAddQueue").disabled = busy || !!err || !hasInput;
     $("btnPreview").disabled = busy || !!err || !hasInput || !dur;
     const sel = $("tlSel"), hs = $("hStart"), he = $("hEnd"), play = $("tlPlay");
     if (dur > 0) {
@@ -396,15 +612,16 @@
       he.setAttribute("aria-valuemin", "0"); he.setAttribute("aria-valuemax", String(Math.round(dur * 10) / 10)); he.setAttribute("aria-valuenow", e.toFixed(1));
       const cur = $("video").currentTime || 0;
       play.style.left = clamp((cur / dur) * 100, 0, 100) + "%";
-      $("tlDurLbl").textContent = (!err && start !== null && end !== null) ? "Duração do corte: " + fmtSecsShort(end - start) : "Duração do corte: —";
+      $("tlDurLbl").textContent = (!err && start !== null && end !== null) ? tr("Duração do corte") + ": " + fmtSecsShort(end - start) : tr("Duração do corte") + ": —";
     } else {
       $("tlStartLbl").textContent = "00:00.0";
       $("tlEndLbl").textContent = "00:00.0";
-      $("tlDurLbl").textContent = "Duração do corte: —";
+      $("tlDurLbl").textContent = tr("Duração do corte") + ": —";
     }
+    renderChapters((state.server && state.server.chapters) || []);
   }
   function updatePreviewBtn() {
-    $("btnPreview").textContent = state.previewing ? "Parar prévia" : "Ver/ouvir trecho";
+    $("btnPreview").textContent = state.previewing ? tr("Parar prévia") : tr("Ver/ouvir trecho");
   }
   function showError(msg) {
     if (!$("cutCard").classList.contains("hidden")) {
@@ -419,10 +636,66 @@
     setStatus($("dlStatus"), "");
   }
   function progressText(s) {
-    let t = (s.status || "") + " — " + Math.round(s.progress || 0) + "%";
-    if (s.eta) t += " · restam ~" + s.eta;
+    let t = trMsg(s.status || "") + " — " + Math.round(s.progress || 0) + "%";
+    if (s.eta) t += " · " + tr("restam ~") + s.eta;
     if (s.speed) t += " · " + s.speed;
     return t;
+  }
+  function renderChapters(list) {
+    const key = JSON.stringify(list || []) + "|" + String(state.duration || 0);
+    if (key === state.chaptersKey) return;
+    state.chaptersKey = key;
+    const chips = $("chapterRow"), marks = $("chapterMarks");
+    chips.textContent = "";
+    marks.textContent = "";
+    const dur = state.duration || 0;
+    if (!list || !list.length || !dur) {
+      chips.classList.add("hidden");
+      return;
+    }
+    chips.classList.remove("hidden");
+    list.forEach((c) => {
+      if (isFinite(c.start) && c.start >= 0) {
+        const mark = document.createElement("div");
+        mark.className = "tl-chapter";
+        mark.style.left = clamp((c.start / dur) * 100, 0, 100) + "%";
+        if (c.title) mark.title = c.title;
+        marks.append(mark);
+      }
+      if (isFinite(c.start) && c.start >= 0) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chapter-chip";
+        b.textContent = fmtChapterTime(c.start) + " · " + (c.title || tr("Capítulo"));
+        b.title = c.title || "";
+        b.addEventListener("click", () => {
+          const v = $("video");
+          try { v.currentTime = clamp(c.start, 0, dur); } catch (e) {}
+          updateTimesUI();
+        });
+        chips.append(b);
+      }
+    });
+  }
+  async function loadThumbs() {
+    const input = state.lastInput;
+    if (!input) return;
+    try {
+      const r = await api("/api/thumbs");
+      if (state.lastInput !== input) return;
+      const box = $("tlThumbs");
+      box.textContent = "";
+      (r.urls || []).forEach((u) => {
+        const img = document.createElement("img");
+        img.src = u;
+        img.alt = "";
+        img.loading = "lazy";
+        img.draggable = false;
+        box.append(img);
+      });
+    } catch (e) {
+      $("tlThumbs").textContent = "";
+    }
   }
 
   async function api(path, opts) {
@@ -455,25 +728,86 @@
     }
   }
 
-  async function startCut() {
+  function cutOptions() {
+    const format = $("outFormat").value;
+    const height = parseInt($("outHeight").value || "0", 10) || 0;
+    return {
+      folder: $("outDir").value.trim(),
+      filename: $("outName").value.trim(),
+      format: format,
+      height: format === "mp3" ? 0 : height
+    };
+  }
+  async function cutRequest(items, fromQueue) {
     clearError();
-    const t = readValidTimes();
-    if (!t) return;
+    if (!items.length) return;
+    const opts = cutOptions();
     $("btnCut").disabled = true;
+    $("btnAddQueue").disabled = true;
+    $("btnCutQueue").disabled = true;
     $("cutProgress").classList.remove("hidden");
     setProgress("cutBar", 0);
-    setStatus($("cutStatus"), "Cortando...", "");
+    setStatus($("cutStatus"), items.length > 1 ? "Iniciando fila..." : "Cortando...", "");
+    state.batchPending = !!fromQueue;
     try {
       await api("/api/cut", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(t)
+        body: JSON.stringify({
+          items: items,
+          folder: opts.folder,
+          filename: opts.filename,
+          format: opts.format,
+          height: opts.height
+        })
       });
       refresh();
     } catch (e) {
+      state.batchPending = false;
       $("btnCut").disabled = false;
       setStatus($("cutStatus"), e.message, "err");
+      updateTimesUI();
     }
+  }
+  function startCut() {
+    const t = readValidTimes();
+    if (!t) return;
+    cutRequest([t], false);
+  }
+  function cutQueue() {
+    if (!state.queue.length) return;
+    cutRequest(state.queue.slice(), true);
+  }
+  function updateQueueUI() {
+    const box = $("queueBox"), list = $("queueList");
+    if (!state.queue.length) {
+      box.classList.add("hidden");
+      list.textContent = "";
+      return;
+    }
+    box.classList.remove("hidden");
+    list.textContent = "";
+    state.queue.forEach((it, idx) => {
+      const row = document.createElement("div");
+      row.className = "queue-item";
+      const label = document.createElement("span");
+      label.textContent = (state.queue.length > 1 ? (idx + 1) + ". " : "") + fmtTime(it.start) + " → " + fmtTime(it.end) + " (" + fmtSecsShort(it.end - it.start) + ")";
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "ghost small";
+      rm.textContent = tr("Remover");
+      rm.addEventListener("click", () => { state.queue.splice(idx, 1); updateQueueUI(); });
+      row.append(label, rm);
+      list.append(row);
+    });
+    $("queueCount").textContent = state.queue.length + " " + (state.queue.length === 1 ? tr("trecho") : tr("trechos"));
+    $("btnCutQueue").disabled = !!(state.server && state.server.busy);
+  }
+  function addToQueue() {
+    const t = readValidTimes();
+    if (!t) return;
+    state.queue.push(t);
+    updateQueueUI();
   }
 
   async function cancelTask() {
@@ -529,7 +863,6 @@
     else if (ev.key === "Home") { ev.preventDefault(); adjustHandle(which, 0); }
     else if (ev.key === "End") { ev.preventDefault(); adjustHandle(which, dur); }
   }
-
   function togglePreview() {
     const v = $("video");
     if (state.previewing) {
@@ -544,28 +877,45 @@
     updatePreviewBtn();
     try { v.currentTime = t.start; } catch (e) {}
     const p = v.play();
-    if (p && p.catch) {
-      p.catch(() => { state.previewing = false; updatePreviewBtn(); });
-    }
+    if (p && p.catch) p.catch(() => { state.previewing = false; updatePreviewBtn(); });
   }
 
+  function kindLabel(k) {
+    if (k === "cut") return tr("Corte");
+    if (k === "local") return tr("PC");
+    return tr("Vídeo");
+  }
   function renderHistory(items) {
+    const all = items || [];
     const box = $("historyList");
-    if (!items || !items.length) {
+    if (!all.length) {
       $("historyCard").classList.add("hidden");
       box.textContent = "";
       return;
     }
     $("historyCard").classList.remove("hidden");
+    const q = (state.histFilter || "").trim().toLowerCase();
+    const filtered = all.filter((it) => {
+      if (!q) return true;
+      const label = it.kind === "cut" ? "corte" : it.kind === "local" ? "pc" : "video";
+      return (it.name || "").toLowerCase().indexOf(q) >= 0 || label.indexOf(q) >= 0;
+    });
     box.textContent = "";
-    items.forEach((it) => {
+    if (!filtered.length) {
+      const d = document.createElement("div");
+      d.className = "hint";
+      d.textContent = tr("Nenhum recente encontrado.");
+      box.append(d);
+      return;
+    }
+    filtered.forEach((it) => {
       const row = document.createElement("div");
       row.className = "hist-item";
       const main = document.createElement("div");
       main.className = "hist-main";
       const kind = document.createElement("span");
       kind.className = "hist-kind" + (it.kind === "cut" ? " cut" : "");
-      kind.textContent = it.kind === "cut" ? "Corte" : "Vídeo";
+      kind.textContent = kindLabel(it.kind);
       const name = document.createElement("span");
       name.className = "hist-name";
       name.textContent = it.name;
@@ -576,11 +926,11 @@
       main.append(kind, name, meta);
       const act = document.createElement("div");
       act.className = "hist-act";
-      if (it.kind === "download") {
+      if (it.kind === "download" || it.kind === "local") {
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ghost small";
-        b.textContent = "Cortar outro trecho";
+        b.textContent = tr("Cortar outro trecho");
         b.addEventListener("click", () => selectHistory(it.name));
         act.append(b);
       } else {
@@ -590,7 +940,7 @@
         const b = document.createElement("button");
         b.type = "button";
         b.className = "ghost small";
-        b.textContent = "Baixar";
+        b.textContent = tr("Baixar");
         a.append(b);
         act.append(a);
       }
@@ -598,7 +948,6 @@
       box.append(row);
     });
   }
-
   async function selectHistory(name) {
     if (state.server && state.server.busy) return;
     try {
@@ -609,12 +958,41 @@
       });
       state.lastInput = null;
       state.lastOutput = null;
+      state.chaptersKey = "";
       clearError();
       await refresh();
       $("cutCard").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
       showError(e.message);
     }
+  }
+  async function pickVideo() {
+    try {
+      const r = await api("/api/pick-video", { method: "POST" });
+      if (r && r.cancelled) return;
+      state.lastInput = null;
+      state.lastOutput = null;
+      state.chaptersKey = "";
+      await refresh();
+    } catch (e) {
+      showError(e.message);
+    }
+  }
+  async function pickFolder() {
+    try {
+      const r = await api("/api/pick-folder", { method: "POST" });
+      if (r && r.cancelled) return;
+      if (r && r.path) { $("outDir").value = r.path; state.outDirSet = true; }
+    } catch (e) {
+      setStatus($("cutStatus"), e.message, "err");
+    }
+  }
+  function updateResultInfo(s) {
+    let parts = [];
+    if (s.output_duration > 0) parts.push(tr("Duração") + ": " + fmtSecsShort(s.output_duration));
+    if (s.output_width > 0 && s.output_height > 0) parts.push(s.output_width + "×" + s.output_height);
+    if (s.output_size > 0) parts.push(fmtSize(s.output_size));
+    $("outInfo").textContent = parts.join(" · ");
   }
 
   async function refresh() {
@@ -631,7 +1009,10 @@
     } else {
       $("toolsWarn").classList.add("hidden");
     }
-
+    if (!state.outDirSet && s.cuts_dir) {
+      $("outDir").value = s.cuts_dir;
+      state.outDirSet = true;
+    }
     const busy = !!s.busy;
     document.body.classList.toggle("busy", busy);
     $("btnCancel").classList.toggle("hidden", !busy);
@@ -641,32 +1022,48 @@
       state.lastInput = s.input_name;
       state.duration = s.duration || 0;
       state.previewing = false;
+      state.chaptersKey = "";
+      state.queue = [];
+      state.batchPending = false;
       updatePreviewBtn();
+      updateQueueUI();
       $("cutCard").classList.remove("hidden");
       $("video").src = "/api/video?t=" + Date.now();
       try { $("video").load(); } catch (e) {}
-      $("videoMeta").textContent = "Arquivo: " + s.input_name + " · Duração: " + fmtTime(state.duration);
+      $("videoMeta").textContent = tr("Arquivo") + ": " + s.input_name + " · " + tr("Duração") + ": " + fmtTime(state.duration);
       setHMS("s", 0);
       setHMS("e", state.duration || 0);
       setStatus($("cutStatus"), "");
+      $("tlThumbs").textContent = "";
+      loadThumbs();
       updateTimesUI();
+    } else if (s.has_input && s.video_meta) {
+      // nada
     }
 
     if (s.has_output) {
-      if (s.output_name !== state.lastOutput) {
-        state.lastOutput = s.output_name;
+      const key = (s.output_path || "") + "|" + (s.output_name || "");
+      if (key !== state.lastOutput) {
+        state.lastOutput = key;
         state.outputPath = s.output_path || "";
         $("resultCard").classList.remove("hidden");
         $("outPath").textContent = state.outputPath || s.output_name;
         $("btnSave").href = "/api/output?t=" + Date.now();
+        $("outVideo").src = "/api/output?inline=1&t=" + Date.now();
+        try { $("outVideo").load(); } catch (e) {}
+        updateResultInfo(s);
         setHint($("resultMsg"), "");
+      } else {
+        updateResultInfo(s);
       }
     } else if (state.lastOutput !== null) {
       state.lastOutput = null;
       state.outputPath = "";
       $("resultCard").classList.add("hidden");
+      $("outVideo").removeAttribute("src");
     }
 
+    renderChapters(s.chapters || []);
     const hk = JSON.stringify(s.history || []);
     if (hk !== state.historyKey) {
       state.historyKey = hk;
@@ -684,21 +1081,30 @@
         setProgress("cutBar", s.progress);
         setStatus($("cutStatus"), progressText(s), "");
       }
+      $("btnCutQueue").disabled = true;
     } else {
       $("btnDownload").disabled = false;
       if (s.error) {
-        if (s.last === "cut") {
-          setStatus($("cutStatus"), s.error, "err");
-        } else {
+        if (s.last === "cut") setStatus($("cutStatus"), s.error, "err");
+        else {
           $("dlProgress").classList.remove("hidden");
           setStatus($("dlStatus"), s.error, "err");
         }
+        if (state.batchPending) state.batchPending = false;
       } else if (s.status) {
         if (s.last === "cut" && s.has_output) {
           setStatus($("cutStatus"), s.status, "ok");
           $("cutProgress").classList.remove("hidden");
           setProgress("cutBar", 100);
+          if (state.batchPending) {
+            state.batchPending = false;
+            state.queue = [];
+            updateQueueUI();
+          }
         } else if (s.last === "download" && s.status.indexOf("Vídeo selecionado") === 0) {
+          setStatus($("cutStatus"), s.status, "ok");
+          setStatus($("dlStatus"), "");
+        } else if (s.last === "download" && s.status.indexOf("Vídeo do PC") === 0) {
           setStatus($("cutStatus"), s.status, "ok");
           setStatus($("dlStatus"), "");
         } else if (s.last === "download" && s.has_input && s.status.indexOf("Vídeo baixado") === 0) {
@@ -707,12 +1113,16 @@
           setStatus($("dlStatus"), s.status, "ok");
         }
       }
+      updateQueueUI();
     }
     updateTimesUI();
   }
 
   $("btnDownload").addEventListener("click", startDownload);
   $("btnCut").addEventListener("click", startCut);
+  $("btnCutQueue").addEventListener("click", cutQueue);
+  $("btnAddQueue").addEventListener("click", addToQueue);
+  $("btnClearQueue").addEventListener("click", () => { state.queue = []; state.batchPending = false; updateQueueUI(); });
   $("btnCancel").addEventListener("click", cancelTask);
   $("btnPreview").addEventListener("click", togglePreview);
   $("useStart").addEventListener("click", () => { setHMS("s", $("video").currentTime || 0); updateTimesUI(); });
@@ -726,7 +1136,7 @@
   $("hStart").addEventListener("keydown", (e) => handleDragKey("s", e));
   $("hEnd").addEventListener("keydown", (e) => handleDragKey("e", e));
   $("timeline").addEventListener("click", (ev) => {
-    if (ev.target.classList && ev.target.classList.contains("tl-handle")) return;
+    if (ev.target && ev.target.classList && ev.target.classList.contains("tl-handle")) return;
     if (!state.duration) return;
     const v = $("video");
     v.currentTime = secFromClientX(ev.clientX);
@@ -752,16 +1162,21 @@
       updatePreviewBtn();
     }
   });
+  $("outFormat").addEventListener("change", () => {
+    $("resWrap").classList.toggle("hidden", $("outFormat").value === "mp3");
+  });
+  $("histSearch").addEventListener("input", () => {
+    state.histFilter = $("histSearch").value || "";
+    renderHistory((state.server && state.server.history) || []);
+  });
+  $("btnPickVideo").addEventListener("click", pickVideo);
+  $("btnPickFolder").addEventListener("click", pickFolder);
   $("btnPaste").addEventListener("click", async () => {
     try {
       const t = await navigator.clipboard.readText();
-      if (t) {
-        $("url").value = t.trim();
-        $("url").focus();
-      }
+      if (t) { $("url").value = t.trim(); $("url").focus(); }
     } catch (e) {
       $("url").focus();
-      setHint($("timeHint"), "");
       $("dlProgress").classList.remove("hidden");
       setStatus($("dlStatus"), "Não foi possível ler a área de transferência; use Ctrl+V no campo do link.", "err");
     }
@@ -801,10 +1216,59 @@
       b.disabled = false;
     }
   });
+  $("btnCopyLog").addEventListener("click", async () => {
+    try {
+      const r = await api("/api/log");
+      const text = (r && r.log) || "";
+      if (!text) {
+        setHint($("updateStatus"), "Log vazio.", "err");
+        return;
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        setHint($("updateStatus"), "Log copiado (" + text.length + " caracteres).", "ok");
+      } else {
+        setHint($("updateStatus"), "Área de transferência indisponível.", "err");
+      }
+    } catch (e) {
+      setHint($("updateStatus"), e.message, "err");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tgt = e.target;
+    if (tgt && tgt.closest) {
+      if (tgt.closest(".tl-handle")) return;
+      const tag = (tgt.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || tag === "BUTTON" || tag === "A" || tag === "SUMMARY") return;
+    }
+    if (!state.duration) return;
+    const v = $("video");
+    if (!v) return;
+    if (e.code === "Space") {
+      e.preventDefault();
+      if (v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); }
+      else v.pause();
+    } else if (e.key === "i" || e.key === "I") {
+      e.preventDefault();
+      setHMS("s", v.currentTime || 0);
+      updateTimesUI();
+    } else if (e.key === "o" || e.key === "O") {
+      e.preventDefault();
+      setHMS("e", v.currentTime || 0);
+      updateTimesUI();
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      const step = e.shiftKey ? 1 : 0.1;
+      const cur = v.currentTime || 0;
+      v.currentTime = clamp(cur + (e.key === "ArrowLeft" ? -step : step), 0, state.duration || 0);
+      updateTimesUI();
+    }
+  });
 
   function applyThemeButton() {
     const light = document.body.classList.contains("light");
-    $("btnTheme").textContent = light ? "Tema escuro" : "Tema claro";
+    $("btnTheme").textContent = light ? tr("Tema escuro") : tr("Tema claro");
     $("btnTheme").setAttribute("aria-pressed", light ? "true" : "false");
   }
   $("btnTheme").addEventListener("click", () => {
@@ -812,14 +1276,37 @@
     try { localStorage.setItem("vc_theme", light ? "light" : "dark"); } catch (e) {}
     applyThemeButton();
   });
+  function applyLanguage(lang) {
+    i18n.lang = lang === "en" ? "en" : "pt";
+    $("langSel").value = i18n.lang;
+    try { localStorage.setItem("vc_lang", i18n.lang); } catch (e) {}
+    applyI18n();
+    applyThemeButton();
+    updatePreviewBtn();
+    updateQueueUI();
+    renderHistory((state.server && state.server.history) || []);
+    if (state.server) {
+      if (state.server.has_output) updateResultInfo(state.server);
+      updateTimesUI();
+      refresh();
+    }
+  }
+  $("langSel").addEventListener("change", () => applyLanguage($("langSel").value));
   try {
     if (localStorage.getItem("vc_theme") === "light") document.body.classList.add("light");
+    const savedLang = localStorage.getItem("vc_lang");
+    if (savedLang === "en") i18n.lang = "en";
   } catch (e) {}
+  $("langSel").value = i18n.lang;
+  captureI18n();
+  applyI18n();
   applyThemeButton();
   updatePreviewBtn();
+  updateQueueUI();
   refresh();
   setInterval(refresh, 800);
 })();
+
 </script>
 </body>
 </html>

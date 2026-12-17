@@ -88,7 +88,7 @@ if existe('CLAUDE.md'):
 
 # 3. Versão do §7 = appVersion = topo do ATUALIZACOES
 m7 = re.search(r'versão `(\d+\.\d+\.\d+)`', secao(7))
-mm = re.search(r'const\s+appVersion\s*=\s*"([^"]+)"', ler('main.go') if existe('main.go') else '')
+mm = re.search(r'\bappVersion\s*=\s*"([^"]+)"', ler('main.go') if existe('main.go') else '')
 ma = re.search(r'^##\s+v(\d+\.\d+\.\d+)\b', ler('ATUALIZACOES.md'), re.M) if existe('ATUALIZACOES.md') else None
 if not (m7 and mm and ma):
     erro('versão: não achei "versão `X.Y.Z`" no §7, o appVersion do main.go ou o topo do ATUALIZACOES.md')
