@@ -198,7 +198,7 @@
         </svg>
       </div>
       <div>
-        <h1>Vixya Cortes <span class="badge" id="ver">v1.2.0</span></h1>
+        <h1>Vixya Cortes <span class="badge" id="ver">v1.2.1</span></h1>
         <div class="sub">Baixe vídeo do YouTube e corte no seu PC. Nada é enviado para a VPS.</div>
       </div>
     </div>
@@ -382,7 +382,7 @@
   const state = {
     server: null, lastInput: null, lastOutput: null, duration: 0,
     outputPath: "", historyKey: "", previewing: false, chaptersKey: "",
-    queue: [], batchPending: false, histFilter: "", outDirSet: false
+    queue: [], batchPending: false, histFilter: "", outDirSet: false, dragging: false
   };
   const i18n = { lang: "pt", nodes: [], attrs: [] };
   const I18N = {
@@ -414,7 +414,8 @@
       "Formato": "Format", "MP4 (vídeo)": "MP4 (video)", "MP3 (só áudio)": "MP3 (audio only)",
       "Resolução": "Resolution", "Original (até 1080p)": "Original (up to 1080p)",
       "Fila de cortes": "Cut queue", "Limpar fila": "Clear queue", "Cortar todos": "Cut all",
-      "Cortar e salvar MP4": "Cut and save MP4",
+      "Cortar e salvar MP4": "Cut and save MP4", "Cortar e salvar MP3": "Cut and save MP3",
+      "Baixar MP3": "Download MP3",
       "Adicionar trecho à fila": "Add segment to queue",
       "Ver/ouvir trecho": "Preview segment", "Parar prévia": "Stop preview",
       "Corte pronto": "Cut ready",
@@ -842,12 +843,14 @@
     if (state.server && state.server.busy) return;
     ev.preventDefault();
     ev.stopPropagation();
+    state.dragging = true;
     const handle = which === "s" ? $("hStart") : $("hEnd");
     if (handle && handle.focus) handle.focus();
     const move = (e) => adjustHandle(which, secFromClientX(e.clientX));
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
+      setTimeout(() => { state.dragging = false; }, 60);
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -1052,9 +1055,11 @@
         $("outVideo").src = "/api/output?inline=1&t=" + Date.now();
         try { $("outVideo").load(); } catch (e) {}
         updateResultInfo(s);
+        updateResultLabel(s);
         setHint($("resultMsg"), "");
       } else {
         updateResultInfo(s);
+        updateResultLabel(s);
       }
     } else if (state.lastOutput !== null) {
       state.lastOutput = null;
@@ -1136,6 +1141,7 @@
   $("hStart").addEventListener("keydown", (e) => handleDragKey("s", e));
   $("hEnd").addEventListener("keydown", (e) => handleDragKey("e", e));
   $("timeline").addEventListener("click", (ev) => {
+    if (state.dragging) return;
     if (ev.target && ev.target.classList && ev.target.classList.contains("tl-handle")) return;
     if (!state.duration) return;
     const v = $("video");
@@ -1162,9 +1168,19 @@
       updatePreviewBtn();
     }
   });
-  $("outFormat").addEventListener("change", () => {
-    $("resWrap").classList.toggle("hidden", $("outFormat").value === "mp3");
-  });
+  function updateFormatUI() {
+    const mp3 = $("outFormat").value === "mp3";
+    $("resWrap").classList.toggle("hidden", mp3);
+    $("btnCut").textContent = mp3 ? tr("Cortar e salvar MP3") : tr("Cortar e salvar MP4");
+    updateResultLabel(state.server);
+  }
+  function updateResultLabel(s) {
+    const btn = $("btnSave") && $("btnSave").querySelector("button");
+    if (!btn) return;
+    const isMp3 = !!(s && s.has_output && /\.mp3$/i.test(s.output_name || ""));
+    btn.textContent = isMp3 ? tr("Baixar MP3") : tr("Baixar MP4");
+  }
+  $("outFormat").addEventListener("change", updateFormatUI);
   $("histSearch").addEventListener("input", () => {
     state.histFilter = $("histSearch").value || "";
     renderHistory((state.server && state.server.history) || []);
@@ -1283,10 +1299,15 @@
     applyI18n();
     applyThemeButton();
     updatePreviewBtn();
+    updateFormatUI();
     updateQueueUI();
     renderHistory((state.server && state.server.history) || []);
     if (state.server) {
+      if (state.server.has_input) {
+        $("videoMeta").textContent = tr("Arquivo") + ": " + state.server.input_name + " · " + tr("Duração") + ": " + fmtTime(state.server.duration || 0);
+      }
       if (state.server.has_output) updateResultInfo(state.server);
+      state.chaptersKey = "";
       updateTimesUI();
       refresh();
     }
@@ -1302,6 +1323,7 @@
   applyI18n();
   applyThemeButton();
   updatePreviewBtn();
+  updateFormatUI();
   updateQueueUI();
   refresh();
   setInterval(refresh, 800);

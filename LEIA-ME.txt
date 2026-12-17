@@ -8,7 +8,8 @@ COMO USAR
 4. Marque a confirmacao de direito de uso e clique em "Baixar video".
 5. Preencha Inicio e Fim em minutos, segundos e decimos (ou arraste os marcadores
    da linha do tempo). "Ver/ouvir trecho" toca so o intervalo escolhido.
-6. Clique em "Cortar e salvar MP4". Da para "Abrir pasta", "Copiar caminho" e baixar o MP4.
+6. Clique em "Cortar e salvar MP4" (ou MP3, se escolher so audio). Da para "Abrir pasta",
+   "Copiar caminho" e baixar o arquivo.
 7. Em "Recentes", use "Cortar outro trecho" num video ja baixado (nao baixa de novo).
    O botao "Cancelar tarefa" interrompe download/corte; o canto alterna tema claro/escuro;
    no rodape, "Atualizar yt-dlp" atualiza o baixador quando o YouTube mudar.

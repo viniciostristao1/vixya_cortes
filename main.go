@@ -29,7 +29,7 @@ import (
 var webIndex []byte
 
 const (
-	appVersion      = "1.2.0"
+	appVersion      = "1.2.1"
 	historyLimit    = 50
 	thumbsCount     = 12
 	minFreeDownload = 300 << 20 // 300 MiB antes de baixar
@@ -413,6 +413,10 @@ func (a *app) handleDownload(w http.ResponseWriter, r *http.Request) {
 	a.state.URL = u
 	a.state.Last = "download"
 	a.lastOutput = ""
+	a.state.OutputSize = 0
+	a.state.OutputDuration = 0
+	a.state.OutputWidth = 0
+	a.state.OutputHeight = 0
 	a.cancel = cancel
 	a.jobStart = time.Now()
 	a.mu.Unlock()
@@ -1304,8 +1308,18 @@ func (a *app) handleUpdateYtdlp(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err := os.Rename(tmpName, target); err != nil {
-		_ = os.Remove(target)
-		if err2 := os.Rename(tmpName, target); err2 != nil {
+		// Windows não sobrescreve no rename: guarda o antigo, troca e restaura se falhar.
+		backup := target + ".old"
+		_ = os.Remove(backup)
+		if err2 := os.Rename(target, backup); err2 == nil {
+			if err3 := os.Rename(tmpName, target); err3 != nil {
+				_ = os.Rename(backup, target)
+				_ = os.Remove(tmpName)
+				writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Não foi possível substituir o yt-dlp: " + err3.Error()})
+				return
+			}
+			_ = os.Remove(backup)
+		} else {
 			_ = os.Remove(tmpName)
 			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Não foi possível substituir o yt-dlp: " + err2.Error()})
 			return
@@ -1352,9 +1366,6 @@ func (a *app) handleThumbs(w http.ResponseWriter, r *http.Request) {
 	fps := float64(thumbsCount) / dur
 	if fps > 30 {
 		fps = 30
-	}
-	if fps < 0.01 {
-		fps = 0.01
 	}
 	args := []string{
 		"-hide_banner", "-loglevel", "error", "-y",

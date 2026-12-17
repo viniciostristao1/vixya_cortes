@@ -2,6 +2,16 @@
 
 Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo; a regra curta de um erro que custou caro vai para o `AGENTS.md` §2 ("Armadilhas que valem hoje").
 
+## 2026-12-17 — v1.2.1 (auditoria de erros e docs)
+- **Causa:** auditoria pedida pelo dono depois da v1.2.0: revisar erros de código e coerência dos docs.
+- **Achados e correções:**
+  - miniaturas: o clamp de `fps` em 0,01 para vídeos longos gerava quadros só dos primeiros ~20 min; removido o piso (só mantém o teto de 30 fps);
+  - `/api/update-ytdlp`: no Windows o rename podia ser sobrescrito; agora renomeia o antigo para `.old`, troca e restaura em caso de falha (o antigo não é apagado antes de a troca dar certo);
+  - ao iniciar novo download, `output_size/duration/width/height` são zerados (resumo do corte antigo não fica no estado);
+  - interface: botão "Cortar e salvar MP3"/"Baixar MP3" conforme o formato; `applyLanguage` atualiza capítulos/vídeo/fila; clique logo após arrastar marcador é ignorado (`state.dragging`);
+  - docs: corrigidos exemplo de versão no §2, tabela da skill `publicar-vixya-cortes`, conteúdo do `.zip` no §4 (inclui `.bat` e syso/go-winres), DoD com regeneração do `.syso`, `build_windows.sh`, LEIA-ME e descrição da skill.
+- **Validação:** `go vet`, builds Linux/Windows, `node --check`, IDs do JS, `scripts/guarda_docs.py` ok; teste focado na VPS (yt-dlp falso + vídeo de 2 s): capítulos, 12 miniaturas, corte MP3, resumo zerado ao iniciar download lento e cancelamento; `/api/update-ytdlp` baixou yt-dlp 2026.12.12 e o antigo `.old` foi removido após a troca; release v1.2.1 pelo workflow da tag.
+
 ## 2026-12-17 — v1.2.0 (fila, miniaturas, capítulos, formatos, vídeo local, log, idioma, ícone)
 - **Causa:** pedido do dono para implementar todas as melhorias propostas (alto, médio, baixo): fila de cortes, miniaturas/capítulos na timeline, nome/pasta de saída, formatos/resoluções, vídeo local, log, histórico maior com busca, atalhos, prévia do resultado, checagem de disco, inglês, ícone/versão do `.exe` e iniciar minimizado.
 - **Feito:**
@@ -20,7 +30,7 @@ Notas técnicas e decisões. Topo = mais recente. O agente lê só as ~5 do topo
   - endpoint novo `/api/cancel` (context cancel no processo; remove parcial de download e o MP4 em corte), `/api/select` (reaproveita vídeo do histórico validando só o nome dentro de `downloads/`), `/api/open-folder` (Explorer no Windows; `xdg-open`/`open` nos testes), `/api/update-ytdlp` (baixa o release oficial e substitui o binário, só ocioso), `/api/output?name=` (cortes antigos), campos `eta`/`speed`/`history` no estado e histórico persistido em `history.json` (12 itens);
   - `progress-template` do yt-dlp agora traz percentual, ETA e velocidade; corte calcula ETA/velocidade a partir do `out_time_ms`;
   - página: timeline com marcadores arrastáveis e por teclado (setas/Shift/Home/End), seleção e duração, clique para buscar, playhead, prévia do trecho, validação ao digitar, histórico ("Cortar outro trecho"/"Baixar"), "Abrir pasta"/"Copiar caminho", "Colar", cookies em `<details>`, `shorts` no hint, tema claro/escuro, logo SVG, foco visível, ARIA/progressbar e textos maiores.
-- **Validação:** `go vet` ok; build Linux/Windows ok (`PE32+ x86-64`); `node --check` ok; conferência de IDs do JS (nenhum faltando); teste funcional na VPS com yt-dlp falso e vídeo de 2 s: version 1.1.0, validações de link/confirmação/duração, download com cookies+ETA, corte 0,5→1,2 s = 0,700000 s, histórico em disco e recarregado no reinício, `/api/select`, `/api/output?name=`, `/api/open-folder` (mock), `/api/cancel` (mock lento com `exec /bin/sleep`) e `/api/update-ytdlp` (baixou yt-dlp 2026.12.12, 40 MB, executou `--version`). O teste do contador de UI (arrastar/teclado/tema) fica para o Windows do dono.
+- **Validação:** `go vet` ok; build Linux/Windows ok (`PE32+ x86-64`); `node --check` ok; conferência de IDs do JS (nenhum faltando); teste funcional na VPS com yt-dlp falso e vídeo de 2 s: version 1.1.0, validações de link/confirmação/duração, download com cookies+ETA, corte 0,5→1,2 s = 0,700000 s, histórico em disco e recarregado no reinício, `/api/select`, `/api/output?name=`, `/api/open-folder` (mock), `/api/cancel` (mock lento com `exec /bin/sleep`) e `/api/update-ytdlp` (baixou yt-dlp 2026.12.12, 40 MB, executou `--version`). O teste da interface (arrastar/teclado/tema) fica para o Windows do dono.
 - **Release:** `v1.1.0` publicado pelo workflow `Build Windows` (run `49936640965` verde); asset `VixyaCortes-Windows.zip` com 150.257.480 bytes (~143 MiB); `scripts/conferir_release.sh v1.1.0` → "ok" e link fixo HTTP 200.
 - **Pendência:** dono testar a interface no Windows (timeline, prévia, histórico, tema, cancelar e Atualizar yt-dlp).
 

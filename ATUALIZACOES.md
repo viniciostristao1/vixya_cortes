@@ -2,6 +2,14 @@
 
 Mudanças visíveis para o usuário. Topo = mais recente.
 
+## v1.2.1 (2026-12-17)
+- **Botão e download seguem o formato:** ao escolher MP3, o botão vira "Cortar e salvar MP3" e o resultado oferece "Baixar MP3".
+- **Idioma PT/EN mais completo:** ao trocar o idioma, capítulos, informações do vídeo, fila, recentes e rótulos são atualizados.
+- **Miniaturas em vídeos longos:** os 12 quadros cobrem o vídeo inteiro (antes podiam ficar só no começo em vídeos com mais de ~20 min).
+- **Linha do tempo:** soltar um marcador não move mais o vídeo por engano (clique após arrastar é ignorado).
+- **Atualizar yt-dlp mais seguro:** se a troca falhar, o arquivo antigo é restaurado em vez de apagado.
+- **Novo download:** o resumo/tamanho do corte anterior some ao iniciar outro download.
+
 ## v1.2.0 (2026-12-17)
 - **Fila de cortes:** marque vários trechos do mesmo vídeo ("Adicionar trecho à fila") e use **Cortar todos** de uma vez.
 - **Miniaturas na linha do tempo:** o FFmpeg local gera quadros do vídeo para você achar o trecho visualmente.

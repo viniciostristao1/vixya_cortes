@@ -1,6 +1,6 @@
 ---
 name: publicar-vixya-cortes
-description: Publica uma versão nova do Vixya Cortes (Windows) com conferências, versão em main.go/ATUALIZACOES/§7, push, tag/release, workflow Build Windows que gera e anexa o VixyaCortes-Windows.zip, conferência do link e entrega. Usar quando o dono der "pode executar" ou pedir para publicar uma versão nova. Não usar para mudança só de documentação, skills ou scripts (commit e push, sem versão nem release) nem para republicar tag sem ordem.
+description: Publica uma versão nova do Vixya Cortes (Windows) com conferências, versão em main.go/ATUALIZACOES/§7, push, tag/release, workflow Build Windows (ícone/versão via syso, .bat minimizado, yt-dlp/Deno/FFmpeg) que anexa o VixyaCortes-Windows.zip, conferência do link e entrega. Usar quando o dono der "pode executar" ou pedir para publicar uma versão nova. Não usar para mudança só de documentação, skills ou scripts (commit e push, sem versão nem release) nem para republicar tag sem ordem.
 ---
 
 # Publicar — Vixya Cortes

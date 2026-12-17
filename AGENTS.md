@@ -31,7 +31,7 @@ Mapa: §0 ordem de leitura · §1 regras de ouro · §2 código, armadilhas e l�
 | Skill | Por que existe | Quando usar | Como operar | Fonte da verdade |
 |---|---|---|---|---|
 | [`testar-vixya-cortes`](.claude/skills/testar-vixya-cortes/SKILL.md) | O `.exe` Windows não roda na VPS; o teste real do YouTube é bloqueado lá | Antes de publicar mudança em `main.go` ou `web/index.html` | guarda → `go vet`/build Linux → servidor com yt-dlp falso e vídeo de 2 s → corte 0,5–1,2 s = 0,700 s → limpeza | §3, `PROTOCOLO_VPS.md`, `IMPOSSIVEL.md` |
-| [`publicar-vixya-cortes`](.claude/skills/publicar-vixya-cortes/SKILL.md) | Publicar tem ordem fixa e o nome do asset já quebrou o link fixo | "pode executar" ou pedido de publicar versão nova | conferir → versão → build/zip → push → release com asset de nome fixo → `conferir_release.sh` → link | §4 e §5 |
+| [`publicar-vixya-cortes`](.claude/skills/publicar-vixya-cortes/SKILL.md) | Publicar tem ordem fixa e o nome do asset já quebrou o link fixo | "pode executar" ou pedido de publicar versão nova | conferir → versão/docs → push → tag/release → workflow `Build Windows` → `conferir_release.sh` → link | §4 e §5 |
 
 ## 1. Regras de ouro
 - **Só esta pasta** (`/root/vixya_cortes/`): o app de celular e o backend do Vixya ficam intocados (pedido do dono, 2026-12-16), o trading mexe com dinheiro real e os outros apps têm regras próprias.
@@ -54,7 +54,7 @@ Mapa: §0 ordem de leitura · §1 regras de ouro · §2 código, armadilhas e l�
 - **Corte:** `ffmpeg -ss <início> -i <entrada> -t <duração>`; MP4: libx264/veryfast/crf 20 + AAC 192k + faststart, `-vf scale=-2:<altura>` só se a origem for maior que a altura pedida (0=original, 1080/720/480); MP3: `-vn -c:a libmp3lame -b:a 192k`. A reencodagem local garante precisão de 0,1 s. Fila = `items` no mesmo job, progresso geral, arquivos nomeados `nome_1.mp4`... ou automáticos.
 - **Plataforma:** `disk_unix.go`/`disk_windows.go` (`freeDiskBytes`), `dialogs_windows.go`/`dialogs_other.go` (pastas/vídeo via PowerShell ou zenity), `minimize_windows.go`/`minimize_other.go` (`--minimized`), `rsrc_windows_amd64.syso` (ícone/versão do `.exe`, gerado por `scripts/gerar_syso.sh` com `go-winres`), `VixyaCortes-minimizado.bat`.
 - **Texto da interface** em pt-BR dentro de `web/index.html`; sem dependências externas.
-- **`main.go`:** `appVersion` é a fonte da versão (ex.: `"1.0.1"`). Mantenha igual ao topo do `ATUALIZACOES.md` e ao §7; o `scripts/guarda_docs.py` confere.
+- **`main.go`:** `appVersion` é a fonte da versão (ex.: `"1.2.0"`). Mantenha igual ao topo do `ATUALIZACOES.md` e ao §7; o `scripts/guarda_docs.py` confere.
 
 **Armadilhas que valem hoje:**
 - **Asset do Release precisa se chamar sempre `VixyaCortes-Windows.zip`.** Subir como `VixyaCortes-Windows-1.0.1.zip` quebrou o link fixo `/releases/latest/download/VixyaCortes-Windows.zip` (404) na v1.0.1; corrigido renomeando o asset. O `scripts/conferir_release.sh` reprova asset com nome errado.
@@ -92,7 +92,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o /tmp/VixyaC
 ## 4. Versão e release
 1. **Versão:** `appVersion` em `main.go` (`X.Y.Z`), topo de [`ATUALIZACOES.md`](ATUALIZACOES.md) (`## vX.Y.Z (data)`) e §7 deste arquivo; o `scripts/guarda_docs.py` confere os três.
 2. **Docs da versão:** uma linha visível em `ATUALIZACOES.md` e entrada no [`APRENDIZADOS.md`](APRENDIZADOS.md) (Causa, Feito, Validação); atualizar o §7.
-3. **Release:** tag `vX.Y.Z` em `viniciostristao1/vixya_cortes` com **um único asset `VixyaCortes-Windows.zip`** (o `.zip` contém `VixyaCortes.exe`, `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`, `LEIA-ME.txt`). O workflow `.github/workflows/build-windows.yml` roda em tag `v*` (e manual), baixa yt-dlp/Deno/FFmpeg, compila o `.exe` e publica/substitui o asset; ele rodou e passou nas v1.0.0, v1.0.1 e v1.0.2 (2026-12-16). Criar o release/tag e deixar o workflow fazer o asset (caminho principal); o build manual da skill `publicar-vixya-cortes` é fallback se o workflow falhar.
+3. **Release:** tag `vX.Y.Z` em `viniciostristao1/vixya_cortes` com **um único asset `VixyaCortes-Windows.zip`** (o `.zip` contém `VixyaCortes.exe`, `VixyaCortes-minimizado.bat`, `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`, `LEIA-ME.txt`). O workflow `.github/workflows/build-windows.yml` roda em tag `v*` (e manual), instala `go-winres` + `scripts/gerar_syso.sh` (ícone/versão do `.exe`), baixa yt-dlp/Deno/FFmpeg, compila o `.exe`, empacota o `.bat` e publica/substitui o asset; ele rodou e passou nas tags da v1.0.0 à v1.2.0 (2026-12-16/17). Criar o release/tag e deixar o workflow fazer o asset (caminho principal); o build manual da skill `publicar-vixya-cortes` é fallback se o workflow falhar (rode `scripts/gerar_syso.sh` para o ícone/versão).
 4. **Publicar** pela skill `publicar-vixya-cortes`, só com o "pode executar" do dono (a cada vez); docs/skills/scripts vão direto com commit e push, sem versão nem release.
 5. **Conferência e entrega:** `scripts/conferir_release.sh vX.Y.Z` tem de imprimir "ok"; terminar com o link fixo
    `https://github.com/viniciostristao1/vixya_cortes/releases/latest/download/VixyaCortes-Windows.zip`
@@ -103,7 +103,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o /tmp/VixyaC
 - [ ] Mexeu em código: verificação do §3 e teste funcional da skill `testar-vixya-cortes`; `go vet` e JS sem erro.
 - [ ] `python3 scripts/guarda_docs.py` imprime "ok".
 - [ ] Versão em `main.go`, `ATUALIZACOES.md` e §7 iguais; entrada nova no `APRENDIZADOS.md` (Causa, Feito, Validação).
-- [ ] Publicou? Asset exatamente `VixyaCortes-Windows.zip`, `scripts/conferir_release.sh` "ok", link fixo HTTP 200 em `/releases/latest/download/...` e tamanho informado.
+- [ ] Publicou? Asset exatamente `VixyaCortes-Windows.zip`, `scripts/conferir_release.sh` "ok", link fixo HTTP 200 em `/releases/latest/download/...` e tamanho informado; se subiu `appVersion`, o `.syso` foi regenerado (workflow ou `scripts/gerar_syso.sh`).
 - [ ] Armadilha nova que custou caro: lição curta no §2 no mesmo commit da correção.
 - [ ] §7 atualizado com data, versão, release, conferências e pendências; sem segredo no diff; nada fora de `/root/vixya_cortes` alterado.
 - [ ] Temporários de teste em `/tmp/opencode` apagados e nenhum processo de teste rodando.
@@ -112,14 +112,14 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -ldflags "-s -w" -o /tmp/VixyaC
 Não se aplica. O projeto é local; a conversa com o dono é pela sessão.
 
 ## 7. Estado atual (atualizar a cada versão; item do §5)
-**Atualizado em 2026-12-17 · versão `1.2.0`** (`appVersion` em `main.go`; selo e rodapé vêm de `/api/state`).
+**Atualizado em 2026-12-17 · versão `1.2.1`** (`appVersion` em `main.go`; selo e rodapé vêm de `/api/state`).
 - **Repositório público:** `viniciostristao1/vixya_cortes` (`main`).
-- **Publicado:** release `v1.2.0` (Latest, 2026-12-17), asset único `VixyaCortes-Windows.zip` com 150.308.848 bytes (~143 MiB, workflow `Build Windows` run `49940087760` verde); o link fixo `https://github.com/viniciostristao1/vixya_cortes/releases/latest/download/VixyaCortes-Windows.zip` respondeu HTTP 200 e foi conferido por `scripts/conferir_release.sh` em 2026-12-17. Conteúdo do `.zip` (conferido): `VixyaCortes.exe` (ícone/versão 1.2.0.0), `VixyaCortes-minimizado.bat`, `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`, `LEIA-ME.txt`; `testzip` sem erro.
+- **Publicado:** release `v1.2.1` (Latest, 2026-12-17), asset único `VixyaCortes-Windows.zip` (o link fixo `https://github.com/viniciostristao1/vixya_cortes/releases/latest/download/VixyaCortes-Windows.zip` a conferir após o workflow da tag). Conteúdo do `.zip`: `VixyaCortes.exe` (ícone/versão 1.2.1.0), `VixyaCortes-minimizado.bat`, `yt-dlp.exe`, `deno.exe`, `ffmpeg.exe`, `ffprobe.exe`, `LEIA-ME.txt`.
 - **Novidades da v1.2.0:** fila de cortes (`items`), miniaturas na timeline (`/api/thumbs`), capítulos do YouTube, nome/pasta de saída (seletor nativo), MP4/MP3 e resoluções (original/1080/720/480, sem upscale), vídeo local (`/api/pick-video`), histórico até 50 com busca e `kind: local`, prévia do resultado (`?inline=1`), atalhos (Espaço/I/O/setas), log (`/api/log`), idioma PT/EN, aviso de pouco espaço em disco, ícone/versão do `.exe` (`rsrc_windows_amd64.syso` + `scripts/gerar_syso.sh`) e `VixyaCortes-minimizado.bat`.
-- **Histórico das versões:** `v1.0.0` (primeira, sem Deno); `v1.0.1` (Deno + cookies; selo dizia 1.0.0); `v1.0.2` (versão/selo dinâmico); `v1.1.0` (timeline, prévia, histórico, cancelar, tema/ARIA, atualizar yt-dlp); `v1.2.0` (pacote completo de melhorias). O workflow passou nas tags anteriores.
-- **Conferências de 2026-12-17 (v1.2.0):** `go vet` ok; build Linux/Windows ok (`PE32+ x86-64`; recursos de ícone/versão extraídos pelo `go-winres`); `node --check` e IDs do JS ok; teste funcional com yt-dlp falso + vídeo de 2 s 960×540 e `zenity`/`xdg-open` falsos: capítulos (2), `info.json` apagado, 12 miniaturas, MP3 em pasta/nome custom (0,731 s), fila de 2 MP4 480p (854×480, 0,5 s), `select` restaura capítulos, `pick-folder`/`pick-video`, `open-folder`, log, ETA/velocidade e cancelamento; recusas de fim além da duração e pasta relativa; `scripts/guarda_docs.py` ok. O `.exe` Windows não foi executado na VPS (sem Wine).
+- **Histórico das versões:** `v1.0.0` (primeira, sem Deno); `v1.0.1` (Deno + cookies; selo dizia 1.0.0); `v1.0.2` (versão/selo dinâmico); `v1.1.0` (timeline, prévia, histórico, cancelar, tema/ARIA, atualizar yt-dlp); `v1.2.0` (fila, miniaturas, capítulos, formatos, vídeo local, log, PT/EN, ícone/minimizado); `v1.2.1` (correções da auditoria: miniaturas em vídeos longos, troca segura do yt-dlp, rótulos MP3, idioma, arrasto da timeline). O workflow passou nas tags anteriores.
+- **Conferências de 2026-12-17 (v1.2.1):** `go vet` ok; build Linux/Windows ok (`PE32+ x86-64`; recursos de ícone/versão extraídos pelo `go-winres`); `node --check` e IDs do JS ok; teste focado com yt-dlp falso + vídeo de 2 s 960×540: capítulos, 12 miniaturas, corte MP3, resumo zerado ao iniciar novo download e cancelamento; `/api/update-ytdlp` trocou o binário (yt-dlp 2026.12.12) sem deixar `.old`; `scripts/guarda_docs.py` ok. Os testes completos da v1.2.0 (fila, 480p, seletores, log) seguem registrados no diário. O `.exe` Windows não foi executado na VPS (sem Wine).
 - **Limite conhecido:** baixar do YouTube de dentro da VPS falha com bloqueio de IP (*Sign in to confirm you're not a bot*); `IMPOSSIVEL.md`. O pacote leva `deno.exe` (runtime JS) e cookies opcionais do navegador (Chrome/Edge/Firefox).
-- **Pendências:** o dono testar a v1.2.0 no Windows (interface/atalhos/idioma, seletores nativos, fila, miniaturas/capítulos, ícone do `.exe` e `.bat` minimizado); se o YouTube pedir login, usar os cookies do navegador.
+- **Pendências:** o dono testar a v1.2.1 no Windows (interface/atalhos/idioma, seletores nativos, fila, miniaturas/capítulos, ícone do `.exe` e `.bat` minimizado); se o YouTube pedir login, usar os cookies do navegador.
 - **Decisões em aberto:** nenhuma.
 
 ## 8. Referência
